@@ -1,0 +1,44 @@
+{
+  "name": "react-battle-rpg-v2",
+  "private": true,
+  "version": "2.0.0",
+  "description": "RPG de exploração e batalhas por turnos no navegador. Continuação do React Battle RPG.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gonribeiro/React-Battle-Rpg-v2.git"
+  },
+  "homepage": "https://github.com/gonribeiro/React-Battle-Rpg-v2",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "check-maps": "node scripts/check-maps.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:all": "npm run typecheck && vitest run && node scripts/check-maps.mjs && playwright test",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p server/tsconfig.json",
+    "ranking:dev": "cd server && wrangler d1 migrations apply react-battle-rpg-v2-ranking --local && wrangler dev --port 8787"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "@fontsource/vt323": "^5.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^20.19.43",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9",
+    "wrangler": "^4.86.0"
+  }
+}
