@@ -159,11 +159,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <div ref={screenRef} className={`screen${shake ? ' shake' : ''}${tremor ? ' tremor' : ''}${portraitMode ? ' portrait-mode' : ''}`}>
+      <div ref={screenRef} className={`screen${portraitMode ? ' portrait-mode' : ''}`}>
         {scene === 'title' && <Title onNew={startNewGame} onContinue={continueGame} />}
         {scene === 'game' && (
           <>
-            <Overworld onMenu={() => { sfx('confirm'); setMenu(true); }} onPlace={showPlace} />
+            {/* only the scenery shakes: the dialogue, choices and buttons stay still so the text can be read */}
+            <div className={`stage${shake ? ' shake' : ''}${tremor ? ' tremor' : ''}`}>
+              <Overworld onMenu={() => { sfx('confirm'); setMenu(true); }} onPlace={showPlace} />
+            </div>
             {black && <div className="blackout" />}
             {battle && <Battle key={battle.k} cfg={battle.cfg} onEnd={battle.res} />}
             {starter && <StarterSelect onPick={(sp) => { const r = starter.res; setStarter(null); r(sp); }} />}

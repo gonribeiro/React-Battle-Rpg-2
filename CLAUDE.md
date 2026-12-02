@@ -91,6 +91,8 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 - **Battle backgrounds and the outdoor story scenes** are rendered at 2×: the classic back part scaled, and the ground made of the map's own tiles (`detailed()` in `backgrounds.ts`), with the night/damp tint the map's atmosphere gives.
 - **The indoor story scenes (hospital, factory office, stairs) are redrawn natively at 2×** in `scenesHd.ts` with the pixel-art toolkit of `sceneArt.ts` (dithered ramps, noise textures, shapes whose color depends on the position, outlined figures). People in scenes are drawn there; the map characters still stay as their original 16×16 designs.
 - The giant eyes of the basement chase are pixel art too (`eyes.ts`), pre-drawn for a few opening steps.
+- **Timers in the game loop count real seconds, never frames** (the frame rate changes with the screen and the device; the chase eyes once got twice as short after an optimization). The giant eyes stare for about 1.4–2.2 s.
+- **Screen shakes (`d.shake`, `d.tremor`) move only the scenery** (`.stage`): the dialogue, choices and on-screen buttons stay still so the text can be read.
 
 ## Fonts
 
@@ -147,6 +149,14 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 - "Salvar e voltar" saves the current state.
 - **Endings (as in v1):** **bad** = losing any battle before the final one (mandatory **or random**) or losing with Labareda; **good** = beating Abissal with Labareda's help; **secret** = Adriana's monster beating Abissal. The first defeat against Abissal is not an ending: it summons Labareda.
 - **All three endings delete the saved game** (`game.deleteSave()`): the title screen only offers "Novo jogo". In the **bad ending** (flag `epilogue`), **text only: no portraits**; the good and secret endings use portraits (happy, worried, despair).
+
+## Balance (author's decisions)
+
+- **Jararaca and Escorpioso don't poison** (Ferroada has no poison; Jararaca's poison move is Presa Afiada, without poison). Only Nevoento and Esgotinho poison.
+- **No Esgotinho in the basement**: its random encounters are Nevoento + Escorpioso before the two story battles, Jararaca + Escorpioso after.
+- **Escorpioso hits hard but has little HP**: attack like Faíscal, 22 HP at level 6 (its story battle).
+- **Abissal has 103 HP in the final battle** (level 10; it had 146 and the secret ending was practically impossible). It stays faster than the starters. Labareda is the player's ally in the good ending (it always wins): don't weaken it.
+- To change the balance, simulate the fight with the real rules (`computeHit`, the foe's move weights, turn order, the 5 Curas) before choosing numbers.
 
 ## World and story
 

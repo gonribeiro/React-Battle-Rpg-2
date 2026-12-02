@@ -163,12 +163,12 @@ export const SPECIES: Record<string, Species> = {
     learnset: [[1, 'strike'], [1, 'bite'], [6, 'fang']], desc: 'Serpente rápida e traiçoeira.',
   },
   escorpioso: {
-    name: 'Escorpioso', img: I('escorpioso'), type: 'poison', base: { hp: 5, atk: 4, def: 2, spd: 4 }, xp: 60,
+    name: 'Escorpioso', img: I('escorpioso'), type: 'poison', base: { hp: 2, atk: 4, def: 2, spd: 4 }, xp: 60, // little HP for its strong attack (22 HP at level 6, the story battle)
     learnset: [[1, 'sharp_claw'], [1, 'sting']], desc: 'Escorpião de carapaça dura.',
   },
   abissal: {
     aura: '#9a3cff',
-    name: 'Abissal', img: I('abissal'), type: 'shadow', base: { hp: 16, atk: 3, def: 3, spd: 5 }, xp: 160, flies: true, big: true,
+    name: 'Abissal', img: I('abissal'), type: 'shadow', base: { hp: 11, atk: 3, def: 3, spd: 5 }, xp: 160, flies: true, big: true, // 103 HP at level 10: still a boss, but the secret ending can be won
     learnset: [[1, 'shadow_wing'], [1, 'abyssal_cry'], [1, 'abyssal_claw'], [12, 'abyss_pulse']], desc: 'Um voador de uma espécie jamais vista.',
   },
 };

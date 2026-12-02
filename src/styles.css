@@ -532,7 +532,8 @@ b, strong, h1, h2, h3 { font-weight: 400; }
 .b-fleeConfirm button { font-family: 'Pixelify Sans', ui-monospace, monospace; font-size: .95em; justify-content: center; }
 
 /* Continuous shake (e.g. when Abissal appears, until the battle starts) */
-.screen.tremor { animation: tremor .18s linear infinite; }
+.stage { position: absolute; inset: 0; }
+.stage.tremor { animation: tremor .18s linear infinite; }
 @keyframes tremor { 0% { transform: translate(0,0); } 25% { transform: translate(-3px,2px); } 50% { transform: translate(3px,-2px); } 75% { transform: translate(-2px,-2px); } 100% { transform: translate(2px,2px); } }
 
 /* next line with the same image: no entrance animation (the image stays on screen) */

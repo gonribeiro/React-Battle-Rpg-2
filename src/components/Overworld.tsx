@@ -88,7 +88,7 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
     let sinceEnc = 0;
     let bumpCd = 0;
     let currentMap = '';
-    const eyes = { visible: false, timer: 0.8, since: 0 };
+    const eyes = { visible: false, timer: 0.8, since: 0, prev: 0 };
 
     const facing = (): [number, number] => {
       const [dx, dy] = DX[game.s.dir];
@@ -340,15 +340,16 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
 
       // Chase: giant eyes appear in the middle of the screen at unpredictable moments, blocking the view
       if (game.flag('chase') && m.id === 'basement') {
-        eyes.timer -= 1 / 60;
+        eyes.timer -= time - eyes.prev; // real seconds (not frames: the frame rate varies between screens)
+        eyes.prev = time;
         if (eyes.timer <= 0) {
           eyes.visible = !eyes.visible;
-          eyes.timer = eyes.visible ? 0.6 + Math.random() * 0.5 : 1.1 + Math.random() * 1.8;
+          eyes.timer = eyes.visible ? 1.4 + Math.random() * 0.8 : 1.4 + Math.random() * 1.8; // they stare for a while
           eyes.since = time;
           if (eyes.visible) { d.shake(); sfx('growl'); }
         }
         if (eyes.visible) drawGiantEyes(g, VW, VH, time - eyes.since, time);
-      } else eyes.visible = false;
+      } else { eyes.visible = false; eyes.prev = time; }
 
       // eyes in the dark: drawn after the darkness so they glow
       m.objs?.forEach((o) => {
@@ -379,7 +380,7 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
 
 /** Pair of huge eyes (slit pupils, pixel art) in the middle of the screen, with a red tint around them. */
 function drawGiantEyes(g: CanvasRenderingContext2D, VW: number, VH: number, age: number, t: number) {
-  const appear = Math.min(1, age / 0.12); // opens quickly
+  const appear = Math.min(1, age / 0.3); // opens slowly, menacing
   const cx = Math.round(VW / 2 + Math.sin(t * 37) * 1.5); // slight shake
   const cy = Math.round(VH * 0.42);
   g.fillStyle = `rgba(120,0,0,${0.28 * appear})`;

@@ -199,7 +199,7 @@ export function Credits({ onDone }: { onDone: () => void }) {
         <h3>v2</h3>
         <p><b>História, personagens e criação</b><br />Tiago Ribeiro</p>
         <p><b>Artes dos monstrinhos e personagens</b><br />Geradas por IA</p>
-        <p><b>Música e efeitos</b><br />Chiptune original, sintetizado no navegador</p>
+        <p><b>Música e efeitos</b><br />Trilha original em 16 bits, sintetizada no navegador</p>
         <p><b>Cenários e personagens em pixel art</b><br />Desenhados em código</p>
         <p><b>Feito com</b><br />React, TypeScript e Vite</p>
         <p><b>Código aberto</b><br />github.com/gonribeiro/React-Battle-Rpg-v2</p>

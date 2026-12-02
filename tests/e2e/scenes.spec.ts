@@ -21,3 +21,20 @@ for (const id of ['doctor', 'moon', 'sewer', 'office', 'stairs']) {
     errors.expectNoErrors();
   });
 }
+
+// Regression: when the screen shakes (Abissal appearing), only the scenery moves; the text stays still to be read.
+test('the dialogue does not shake with the scenery', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openGame(page, { map: 'riverbank', x: 3, y: 16, party: [mon('marolinho', 5)], flags: { intro: true } });
+  await continueGame(page);
+  await page.evaluate(() => { const r = (window as any).__rbr; r.d.tremor(true); void r.run(() => r.d.say('[O chão treme.]')); });
+  await expect(page.locator('.stage.tremor')).toHaveCount(1);
+  const dlg = page.locator('.dlg').first();
+  await expect(dlg).toBeVisible();
+  expect(await dlg.evaluate((el) => !!el.closest('.stage'))).toBe(false);
+  const boxes: number[] = [];
+  for (let i = 0; i < 5; i++) { boxes.push((await dlg.boundingBox())!.x); await page.waitForTimeout(37); }
+  expect(new Set(boxes).size, 'the dialogue box never moves').toBe(1);
+  await page.evaluate(() => (window as any).__rbr.d.tremor(false));
+  errors.expectNoErrors();
+});

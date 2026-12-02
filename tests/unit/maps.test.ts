@@ -53,6 +53,17 @@ describe.each(Object.keys(ENTRY))('map %s', (id) => {
   });
 });
 
+describe('basement encounters', () => {
+  it('no Esgotinho in the basement, before or after the two story battles', () => {
+    const table = MAPS.basement.enc!.table;
+    game.set('b4', false);
+    expect(table().map((e) => e.sp)).not.toContain('esgotinho');
+    game.set('b4');
+    expect(table().map((e) => e.sp)).not.toContain('esgotinho');
+    game.set('b4', false);
+  });
+});
+
 describe('basement chase', () => {
   it('debris blocks the direct path but there is still a long route from the door to the stairs', () => {
     const m = MAPS.basement;

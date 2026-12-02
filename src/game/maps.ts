@@ -256,8 +256,8 @@ const DEFS: Record<string, MapDef> = {
     enc: {
       tiles: 'd',
       table: () => (f('b4')
-        ? [{ sp: 'jararaca', min: 5, max: 7, w: 2 }, { sp: 'escorpioso', min: 5, max: 7, w: 2 }, { sp: 'esgotinho', min: 5, max: 7, w: 1 }]
-        : [{ sp: 'esgotinho', min: 4, max: 6, w: 3 }, { sp: 'nevoento', min: 4, max: 6, w: 2 }, { sp: 'escorpioso', min: 4, max: 6, w: 2 }]),
+        ? [{ sp: 'jararaca', min: 5, max: 7, w: 1 }, { sp: 'escorpioso', min: 5, max: 7, w: 1 }]
+        : [{ sp: 'nevoento', min: 4, max: 6, w: 1 }, { sp: 'escorpioso', min: 4, max: 6, w: 1 }]), // no Esgotinho down here (author's choice)
     },
     warps: [{ at: [1, 1], run: S.basementStairs }],
     // on entering the hall, the battles start (and resume where they left off if Adriana retreated)

@@ -115,3 +115,19 @@ describe('references from the story, maps and UI', () => {
     expect(files).toContain('ze.webp');
   });
 });
+
+describe('Escorpioso balance', () => {
+  it('hits hard but has little HP: 22 at level 6 (its story battle)', async () => {
+    const { stats, makeMon } = await import('../../src/game/state');
+    expect(stats(makeMon('escorpioso', 6)).maxHp).toBe(22);
+    expect(stats(makeMon('escorpioso', 6)).atk).toBe(stats(makeMon('faiscal', 6)).atk);
+  });
+});
+
+describe('Abissal balance', () => {
+  it('103 HP in the final battle (level 10): hard, but the secret ending can be won', async () => {
+    const { stats, makeMon } = await import('../../src/game/state');
+    expect(stats(makeMon('abissal', 10)).maxHp).toBe(103);
+    expect(stats(makeMon('abissal', 10)).spd).toBeGreaterThan(stats(makeMon('faiscal', 9)).spd); // still faster than the starters
+  });
+});
