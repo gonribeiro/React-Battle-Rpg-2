@@ -1,8 +1,8 @@
-# React Battle RPG v2: project conventions
+# React Battle RPG 2: project conventions
 
 This file records the structure, interface and content decisions made with the author (Tiago Ribeiro). **Every new change must follow these conventions.** If a new decision contradicts something here, update this file in the same change.
 
-Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or push unless the author explicitly asks.**
+Repository: https://github.com/gonribeiro/React-Battle-Rpg-2. **Never commit or push unless the author explicitly asks.** The Cloudflare resources keep their original names (`react-battle-rpg-v2` Worker and `react-battle-rpg-v2-ranking` D1): a D1 database cannot be renamed and renaming the Worker would create a new one.
 
 ## Language
 
@@ -28,7 +28,7 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 
 ## Score and ranking
 
-- **Score** (`src/game/score.ts`, rules from v1): only the story's **mandatory battles** score (Nevoento, Esgotinho, Jararaca, Escorpioso, and the final one — Abissal or Labareda's win); each win gives +100, +100 per item in the bag, +1 per 1% of HP left (v1 gave +10 per HP point, with 5–16 HP; v2 uses a percentage because HP goes up to 200) and +250 with full HP. The secret ending adds +1000. **Hidden secrets** (`EASTER_EGGS`): the sheet on the office table, the "Gon" comic on the bookshelf and the computer message give +100 each, once per playthrough, with the notice "Segredo encontrado! +100 pontos". **Random encounters give no points**, only experience (`randomEncounter` in `story.ts`). The score lives in the save (`game.s.score`).
+- **Score** (`src/game/score.ts`, rules from v1): only the story's **mandatory battles** score (Nevoento, Esgotinho, Jararaca, Escorpioso, and the final one — Abissal or Labareda's win); each win gives +100, +100 per item in the bag, +1 per 1% of HP left (v1 gave +10 per HP point, with 5–16 HP; this game uses a percentage because HP goes up to 200) and +250 with full HP. The secret ending adds +1000. **Hidden secrets** (`EASTER_EGGS`): the sheet on the office table, the "Gon" comic on the bookshelf and the computer message give +100 each, once per playthrough, with the notice "Segredo encontrado! +100 pontos". **Random encounters give no points**, only experience (`randomEncounter` in `story.ts`). The score lives in the save (`game.s.score`).
 - **Playing requires a Google sign-in** (like v1): "Novo jogo" and "Continuar" ask for it first ("Novo jogo (requer login Google)" on the title while signed out; "Conectado como …" once signed in). The session lives in the tab (`sessionStorage`, ~1 h token). Seeing the ranking needs no sign-in.
 - **Every finished playthrough is registered** (bad, good and secret endings — like v1, the bad ending also counts): `ScoreScreen` sends the score automatically and shows the position; there is no "Não enviar". If the token expired during a long playthrough, "Registrar pontuação" renews it with one click; only if the server fails do "Tentar de novo" / "Continuar sem registrar" appear. The title screen has **"Classificação"** right after "Novo jogo".
 - **Hosting**: one Cloudflare Worker, `react-battle-rpg-v2` (config `wrangler.jsonc` at the root, code in `server/`), serves the game (static files in `dist/`) at **https://rpg.shonenbrasil.com** and the ranking API at `/api/*`, with the D1 database `react-battle-rpg-v2-ranking`. **Only the author's Cloudflare account (Gon Ribeiro — the one hosting shonenbrasil), never the BRK account**: check `npx wrangler whoami` and keep `account_id` pinned in `wrangler.jsonc`.
@@ -155,7 +155,7 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 - **Jararaca and Escorpioso don't poison** (Ferroada has no poison; Jararaca's poison move is Presa Afiada, without poison). Only Nevoento and Esgotinho poison.
 - **No Esgotinho in the basement**: its random encounters are Nevoento + Escorpioso before the two story battles, Jararaca + Escorpioso after.
 - **Escorpioso hits hard but has little HP**: attack like Faíscal, 22 HP at level 6 (its story battle).
-- **Abissal has 103 HP in the final battle** (level 10; it had 146 and the secret ending was practically impossible). It stays faster than the starters. Labareda is the player's ally in the good ending (it always wins): don't weaken it.
+- **Abissal has 103 HP in the final battle** (level 10; it had 146 and the secret ending was practically impossible). It stays faster than the starters. **Abissal doesn't lower the player monster's stats**: Grito Abissal (−1 attack and −1 defense, every time) was removed from its learnset as too punishing; its moves only deal damage. Labareda is the player's ally in the good ending (it always wins): don't weaken it.
 - To change the balance, simulate the fight with the real rules (`computeHit`, the foe's move weights, turn order, the 5 Curas) before choosing numbers.
 
 ## World and story

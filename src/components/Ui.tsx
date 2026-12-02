@@ -195,14 +195,13 @@ export function Credits({ onDone }: { onDone: () => void }) {
   return (
     <div className="credits" onClick={() => canSkip && onDone()}>
       <div className="credits-roll">
-        <h2>React Battle RPG</h2>
-        <h3>v2</h3>
+        <h2>React Battle RPG 2</h2>
         <p><b>História, personagens e criação</b><br />Tiago Ribeiro</p>
         <p><b>Artes dos monstrinhos e personagens</b><br />Geradas por IA</p>
         <p><b>Música e efeitos</b><br />Trilha original em 16 bits, sintetizada no navegador</p>
         <p><b>Cenários e personagens em pixel art</b><br />Desenhados em código</p>
         <p><b>Feito com</b><br />React, TypeScript e Vite</p>
-        <p><b>Código aberto</b><br />github.com/gonribeiro/React-Battle-Rpg-v2</p>
+        <p><b>Código aberto</b><br />github.com/gonribeiro/React-Battle-Rpg-2</p>
         <p><b>Mais jogos</b><br />www.shonenbrasil.com/games</p>
         <hr />
         <p>Rota: {route}<br />Tempo de jogo: {formatTime(game.s.time)}<br />Batalhas vencidas: {game.s.battles}</p>

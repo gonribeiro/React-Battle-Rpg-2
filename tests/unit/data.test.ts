@@ -130,4 +130,11 @@ describe('Abissal balance', () => {
     expect(stats(makeMon('abissal', 10)).maxHp).toBe(103);
     expect(stats(makeMon('abissal', 10)).spd).toBeGreaterThan(stats(makeMon('faiscal', 9)).spd); // still faster than the starters
   });
+
+  it("never lowers the player monster's attack or defense (author's choice: too punishing)", () => {
+    for (const [, m] of SPECIES.abissal.learnset) {
+      expect(MOVES[m].effect?.targetAtk, m).toBeFalsy();
+      expect(MOVES[m].effect?.targetDef, m).toBeFalsy();
+    }
+  });
 });

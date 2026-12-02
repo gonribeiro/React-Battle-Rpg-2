@@ -1,5 +1,5 @@
 // External links of the game (repository and site) and their icons.
-export const REPO = 'https://github.com/gonribeiro/React-Battle-Rpg-v2';
+export const REPO = 'https://github.com/gonribeiro/React-Battle-Rpg-2';
 export const SITE = 'https://www.shonenbrasil.com/games/';
 
 export const openLink = (url: string) => window.open(url, '_blank', 'noopener');

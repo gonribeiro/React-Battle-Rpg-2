@@ -1,13 +1,13 @@
 <h1 align="center">
-    React Battle RPG v2
+    React Battle RPG 2
 </h1>
 
 <p align="center">
   <img src="https://img.shields.io/static/v1?label=license&message=MIT&color=orange&labelColor=121214" alt="License">
 
-  <img src="https://img.shields.io/github/forks/gonribeiro/React-Battle-Rpg-v2?label=forks&message=MIT&color=orange&labelColor=121214" alt="Forks">
+  <img src="https://img.shields.io/github/forks/gonribeiro/React-Battle-Rpg-2?label=forks&message=MIT&color=orange&labelColor=121214" alt="Forks">
 
-  <img src="https://img.shields.io/github/stars/gonribeiro/React-Battle-Rpg-v2?label=stars&message=MIT&color=orange&labelColor=121214" alt="Stars">
+  <img src="https://img.shields.io/github/stars/gonribeiro/React-Battle-Rpg-2?label=stars&message=MIT&color=orange&labelColor=121214" alt="Stars">
 </p>
 
 An exploration RPG with turn-based battles that runs in the browser, on desktop or mobile. The game is in Brazilian Portuguese.
@@ -20,7 +20,7 @@ Reporter **Adriana**, from the *Jornal da Noite* news show, is investigating the
 >
 > [React Battle RPG v1](https://github.com/gonribeiro/React-Battle-Rpg) was written entirely by hand. The only exception is the monsters, recently changed to remove references (names and artwork) to a famous game franchise.
 >
-> **React Battle RPG v2** was built with *vibe coding*, that is, AI-assisted programming.
+> **React Battle RPG 2** was built with *vibe coding*, that is, AI-assisted programming.
 
 ## What's new compared to v1
 
@@ -50,8 +50,8 @@ The v1 battle rule is still there: each attack adds the attacker's attack to a 1
 ## Running locally
 
 ```bash
-$ git clone https://github.com/gonribeiro/React-Battle-Rpg-v2 # clone the project
-$ cd React-Battle-Rpg-v2  # enter the folder
+$ git clone https://github.com/gonribeiro/React-Battle-Rpg-2 # clone the project
+$ cd React-Battle-Rpg-2  # enter the folder
 $ npm install             # install the dependencies
 $ npm run dev             # http://localhost:5180 (or the port Vite shows)
 $ npm run build           # builds the production version into dist/
@@ -90,7 +90,7 @@ A single Cloudflare Worker serves the game (the static files in `dist/`) and the
 - **Creation, story and characters:** Tiago Ribeiro
 - **Monster and character artwork:** AI-generated
 - **Built with:** React, TypeScript and Vite
-- **Open source:** [github.com/gonribeiro/React-Battle-Rpg-v2](https://github.com/gonribeiro/React-Battle-Rpg-v2)
+- **Open source:** [github.com/gonribeiro/React-Battle-Rpg-2](https://github.com/gonribeiro/React-Battle-Rpg-2)
 - **Website:** [shonenbrasil.com/games](https://www.shonenbrasil.com/games/), with the author's other games
 
 ## License

@@ -1,4 +1,4 @@
-// Story mode score (rules from v1, adapted to v2's larger HP numbers).
+// Story mode score (rules from v1, adapted to this game's larger HP numbers).
 // Only the story's mandatory battles score; random encounters give experience but no points.
 
 /** Points for winning a mandatory battle. */

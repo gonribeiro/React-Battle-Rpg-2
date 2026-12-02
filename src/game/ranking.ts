@@ -1,6 +1,6 @@
 // Ranking client: Google sign-in (Google Identity Services, token flow) and the ranking API (Cloudflare Worker,
 // code in server/). Configured by env vars at build time:
-//   VITE_RANKING_API      e.g. https://react-battle-rpg-v2-ranking.<account>.workers.dev  (no trailing slash)
+//   VITE_RANKING_API      e.g. https://rpg.shonenbrasil.com/api  (no trailing slash)
 //   VITE_GOOGLE_CLIENT_ID the OAuth "Web application" client id from Google Cloud
 import type { FinalScore } from './director';
 

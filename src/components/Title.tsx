@@ -79,7 +79,7 @@ export default function Title({ onNew, onContinue }: { onNew: () => void; onCont
     <div className="title" onClick={() => { if (!started) { unlockAudio(); playMusic(null); sfx('start'); setStarted(true); } }}>
       <TitleScene />
       <div className="title-logo">
-        <h1>React Battle<br /><span>RPG v2</span></h1>
+        <h1>React Battle<br /><span>RPG 2</span></h1>
       </div>
       {!started && <p className="title-press">{TOUCH ? 'Toque para começar' : 'Pressione Z ou Enter para começar'}</p>}
       {started && view === 'menu' && (

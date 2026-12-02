@@ -1,13 +1,13 @@
 {
-  "name": "react-battle-rpg-v2",
+  "name": "react-battle-rpg-2",
   "private": true,
   "version": "2.0.0",
   "description": "RPG de exploração e batalhas por turnos no navegador. Continuação do React Battle RPG.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gonribeiro/React-Battle-Rpg-v2.git"
+    "url": "git+https://github.com/gonribeiro/React-Battle-Rpg-2.git"
   },
-  "homepage": "https://github.com/gonribeiro/React-Battle-Rpg-v2",
+  "homepage": "https://github.com/gonribeiro/React-Battle-Rpg-2",
   "license": "MIT",
   "type": "module",
   "scripts": {

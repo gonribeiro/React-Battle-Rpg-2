@@ -1,4 +1,4 @@
-// React Battle RPG v2 on Cloudflare (author's account): one Worker serves the game (static files in dist/)
+// React Battle RPG 2 on Cloudflare (author's account): one Worker serves the game (static files in dist/)
 // at https://rpg.shonenbrasil.com and the ranking API at /api/* (Worker + D1 database).
 // Local:   npm run ranking:dev   (game + API at http://localhost:8787, local D1, nothing in the cloud)
 // Deploy:  only when the author asks — see "Score and ranking" in CLAUDE.md.

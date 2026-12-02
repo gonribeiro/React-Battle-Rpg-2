@@ -169,7 +169,7 @@ export const SPECIES: Record<string, Species> = {
   abissal: {
     aura: '#9a3cff',
     name: 'Abissal', img: I('abissal'), type: 'shadow', base: { hp: 11, atk: 3, def: 3, spd: 5 }, xp: 160, flies: true, big: true, // 103 HP at level 10: still a boss, but the secret ending can be won
-    learnset: [[1, 'shadow_wing'], [1, 'abyssal_cry'], [1, 'abyssal_claw'], [12, 'abyss_pulse']], desc: 'Um voador de uma espécie jamais vista.',
+    learnset: [[1, 'shadow_wing'], [1, 'abyssal_claw'], [12, 'abyss_pulse']], desc: 'Um voador de uma espécie jamais vista.',
   },
 };
 
