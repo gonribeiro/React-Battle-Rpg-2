@@ -96,7 +96,8 @@ function sprite(look: string, rows: string[], flip: boolean): HTMLCanvasElement 
 }
 
 /** frame: 0 standing, 1 step A, 2 step B (mirrored) */
-export function drawChar(g: CanvasRenderingContext2D, look: string, dir: Dir, frame: number, x: number, y: number) {
+/** `bob` lifts the body (not the shadow) a pixel, for the idle breathing. */
+export function drawChar(g: CanvasRenderingContext2D, look: string, dir: Dir, frame: number, x: number, y: number, bob = 0) {
   let rows: string[];
   let flip = false;
   if (dir === 'down') { rows = frame ? DOWN_W : DOWN; flip = frame === 2; }
@@ -107,7 +108,7 @@ export function drawChar(g: CanvasRenderingContext2D, look: string, dir: Dir, fr
   g.beginPath();
   g.ellipse(x + 8, y + 15, 5, 2, 0, 0, Math.PI * 2);
   g.fill();
-  g.drawImage(sprite(look, rows, flip), Math.round(x), Math.round(y - 2));
+  g.drawImage(sprite(look, rows, flip), Math.round(x), Math.round(y - 2 - bob));
 }
 
 // ---------- Tiles ----------
@@ -576,6 +577,22 @@ export function drawObject(g: CanvasRenderingContext2D, kind: string, px: number
         rect(g, '#ff3030', px + ox, py + 6, 3, 2);
         rect(g, '#ffb0a0', px + ox + 1, py + 6, 1, 1);
       }
+      break;
+    }
+    case 'oil_lamp': {
+      // Seu Zé's oil lamp on the ground: metal base and cap, glass with a flickering flame
+      g.fillStyle = 'rgba(0,0,0,0.3)';
+      g.beginPath(); g.ellipse(px + 8, py + 14, 4, 1.2, 0, 0, Math.PI * 2); g.fill();
+      rect(g, '#1a1410', px + 6, py + 3, 5, 1); // handle
+      rect(g, '#1a1410', px + 5, py + 4, 7, 2);
+      rect(g, '#6a4a28', px + 6, py + 4, 5, 1); // cap
+      rect(g, '#1a1410', px + 5, py + 6, 7, 6);
+      rect(g, 'rgba(255,220,150,0.55)', px + 6, py + 6, 5, 5); // glass
+      const fl = Math.sin(t * 13) > 0 ? 1 : 0;
+      rect(g, '#ffb040', px + 8, py + 8 - fl, 1, 2 + fl); // flame
+      rect(g, '#fff4c0', px + 8, py + 9, 1, 1);
+      rect(g, '#1a1410', px + 4, py + 12, 9, 2);
+      rect(g, '#7a5a30', px + 5, py + 12, 7, 1); // base
       break;
     }
     case 'flashlight': {

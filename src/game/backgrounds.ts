@@ -2,9 +2,14 @@
 // (tiles16.ts): textured surfaces, dithered shading, highlights and shadows. Static part drawn once +
 // light animation on top. Also the pixel-art platforms the monsters stand on.
 import type { Scene } from './scenes';
+import { animTile32, drawSludge32, mapLayers, windLayer, type Style } from './tiles32';
+import { setNeighbors } from './tiles16';
 
-export const FW = 256;
-export const FH = 176;
+/** Size of the classic drawing space; the backgrounds are rendered at twice this (FW×FH) in high detail. */
+const BW = 256;
+const BH = 176;
+export const FW = BW * 2;
+export const FH = BH * 2;
 
 type G = CanvasRenderingContext2D;
 const r = (g: G, c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -18,13 +23,13 @@ function rnd(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 /** Horizontal color bands ("pixelated" gradient) with dithering at the seams. */
-function bands(g: G, colors: string[], y0: number, y1: number, x0 = 0, w = FW) {
+function bands(g: G, colors: string[], y0: number, y1: number, x0 = 0, w = BW) {
   const h = (y1 - y0) / colors.length;
   colors.forEach((c, i) => r(g, c, x0, Math.round(y0 + i * h), w, Math.ceil(h)));
   colors.forEach((c, i) => { if (i) { checker(g, c, x0, Math.round(y0 + i * h) - 2, w, 1, i); checker(g, colors[i - 1], x0, Math.round(y0 + i * h), w, 1, i + 1); } });
 }
 /** Darkens the top of an area with a fade (vignette from above). */
-function fadeTop(g: G, y0: number, h: number, w = FW) {
+function fadeTop(g: G, y0: number, h: number, w = BW) {
   for (let i = 0; i < h; i++) {
     g.fillStyle = `rgba(0,0,0,${((1 - i / h) * 0.5).toFixed(3)})`;
     g.fillRect(0, y0 + i, w, 1);
@@ -50,7 +55,7 @@ function moon(g: G, cx: number, cy: number, rad: number, base = '#e4e8f8', stain
 function stars(g: G, t: number, seed: number, y1: number, color = '#8c94c8', n = 50) {
   const R = rnd(seed);
   for (let i = 0; i < n; i++) {
-    const x = Math.floor(R() * FW);
+    const x = Math.floor(R() * BW);
     const y = Math.floor(R() * y1);
     const v = Math.sin(t * 1.6 + R() * 6);
     if (v > 0.85) { p(g, '#ffffff', x, y); p(g, color, x - 1, y); p(g, color, x + 1, y); p(g, color, x, y - 1); p(g, color, x, y + 1); }
@@ -62,7 +67,7 @@ function ridge(g: G, color: string, yBase: number, amp: number, bottom: number, 
   const R = rnd(seed);
   const ph = [R() * 6, R() * 6, R() * 6];
   g.fillStyle = color;
-  for (let x = 0; x < FW; x++) {
+  for (let x = 0; x < BW; x++) {
     let y = yBase + Math.sin(x * 0.021 + ph[0]) * amp + Math.sin(x * 0.067 + ph[1]) * amp * 0.4;
     if (bumpy) y -= Math.abs(Math.sin(x * 0.19 + ph[2])) * bumpy; // round tree crowns
     g.fillRect(x, Math.round(y), 1, bottom - Math.round(y));
@@ -97,26 +102,6 @@ function pipe(g: G, x: number, y: number, w: number, h: number, vertical = false
 }
 function rust(g: G, x: number, y: number, len: number) {
   for (let i = 0; i < len; i++) p(g, i % 3 ? '#6a3c1c' : '#8a4e22', x + (i % 2), y + i);
-}
-/** Concrete floor in perspective: slab seams converge to a vanishing point. */
-function perspectiveFloor(g: G, y0: number, colors: string[], seam: string, seed: number) {
-  bands(g, colors, y0, FH);
-  const vx = FW / 2, vy = y0 - 60;
-  g.fillStyle = seam;
-  for (const y of [y0 + 4, y0 + 10, y0 + 18, y0 + 29, y0 + 44]) if (y < FH) g.fillRect(0, y, FW, 1);
-  for (let k = -8; k <= 8; k++) {
-    const xb = vx + k * 46;
-    for (let y = y0; y < FH; y++) {
-      const x = Math.round(vx + (xb - vx) * ((y - vy) / (FH - vy)));
-      if (x >= 0 && x < FW) g.fillRect(x, y, 1, 1);
-    }
-  }
-  const R = rnd(seed);
-  for (let i = 0; i < 70; i++) p(g, R() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.25)', Math.floor(R() * FW), y0 + Math.floor(R() * (FH - y0))); // gravel
-  for (let i = 0; i < 4; i++) { // cracks
-    let x = Math.floor(R() * FW), y = y0 + 6 + Math.floor(R() * (FH - y0 - 10));
-    for (let k = 0; k < 14; k++) { p(g, 'rgba(0,0,0,0.45)', x, y); x += R() > 0.5 ? 1 : -1; y += R() > 0.4 ? 1 : 0; }
-  }
 }
 function crate(g: G, x: number, y: number, w: number, h: number) {
   r(g, '#3a2412', x, y, w, h);
@@ -155,17 +140,17 @@ const riverBg: Scene = {
     // river
     bands(g, ['#14305a', '#122b52', '#10264a', '#0e2142', '#0c1d3a'], 101, 127);
     const R = rnd(21);
-    for (let i = 0; i < 26; i++) r(g, '#1d4170', Math.floor(R() * FW), 103 + Math.floor(R() * 22), 3 + Math.floor(R() * 6), 1);
+    for (let i = 0; i < 26; i++) r(g, '#1d4170', Math.floor(R() * BW), 103 + Math.floor(R() * 22), 3 + Math.floor(R() * 6), 1);
     // near bank: dirt edge and night grass (same palette as the map, darkened)
-    r(g, '#3a2c18', 0, 127, FW, 3); r(g, '#2a2012', 0, 130, FW, 1);
-    bands(g, ['#1f4524', '#1c4021', '#193a1e', '#16341b', '#132e18'], 131, FH);
-    for (let i = 0; i < 420; i++) p(g, i % 3 ? '#265229' : '#163519', Math.floor(R() * FW), 131 + Math.floor(R() * 45));
+    r(g, '#3a2c18', 0, 127, BW, 3); r(g, '#2a2012', 0, 130, BW, 1);
+    bands(g, ['#1f4524', '#1c4021', '#193a1e', '#16341b', '#132e18'], 131, BH);
+    for (let i = 0; i < 420; i++) p(g, i % 3 ? '#265229' : '#163519', Math.floor(R() * BW), 131 + Math.floor(R() * 45));
     for (let i = 0; i < 26; i++) { // tufts
-      const x = Math.floor(R() * FW), y = 136 + Math.floor(R() * 38);
+      const x = Math.floor(R() * BW), y = 136 + Math.floor(R() * 38);
       r(g, '#13301a', x, y + 1, 3, 1); r(g, '#2c5e30', x, y - 1, 1, 2); r(g, '#3a7040', x + 1, y - 2, 1, 3); r(g, '#2c5e30', x + 2, y - 1, 1, 2);
     }
-    for (let i = 0; i < 6; i++) { const x = Math.floor(R() * FW), y = 140 + Math.floor(R() * 32); r(g, '#3c3e44', x, y, 4, 3); r(g, '#55585f', x, y, 3, 1); r(g, '#26282c', x, y + 3, 4, 1); } // stones
-    for (let i = 0; i < 5; i++) r(g, ['#b8a85a', '#c0c0c8', '#b07890'][i % 3], Math.floor(R() * FW), 142 + Math.floor(R() * 30), 2, 2); // dim flowers
+    for (let i = 0; i < 6; i++) { const x = Math.floor(R() * BW), y = 140 + Math.floor(R() * 32); r(g, '#3c3e44', x, y, 4, 3); r(g, '#55585f', x, y, 3, 1); r(g, '#26282c', x, y + 3, 4, 1); } // stones
+    for (let i = 0; i < 5; i++) r(g, ['#b8a85a', '#c0c0c8', '#b07890'][i % 3], Math.floor(R() * BW), 142 + Math.floor(R() * 30), 2, 2); // dim flowers
   },
   anim(g, t) {
     stars(g, t, 3, 64);
@@ -181,28 +166,25 @@ const riverBg: Scene = {
       const w = 12 - i + (Math.sin(t * 3 + i) > 0 ? 2 : 0);
       r(g, i % 3 ? 'rgba(220,226,255,0.55)' : 'rgba(255,255,255,0.75)', 198 - w / 2 + Math.round(Math.sin(t * 2 + i) * 2), Math.round(103 + i * 2.3), w, 1);
     }
-    // flowing waves and foam
-    for (let i = 0; i < 9; i++) {
-      const y = 104 + (i * 7) % 22;
-      const x = Math.floor((t * (8 + i) + i * 37) % (FW + 20)) - 10;
-      r(g, '#2c5a92', x, y, 6, 1); r(g, '#4a7cb8', x + 2, y, 2, 1);
-    }
-    for (let x = 0; x < FW; x += 2) if (Math.sin(t * 2 + x * 0.3) > 0.2) p(g, '#b8d6f2', x, 126);
     // fireflies over the grass
     for (let i = 0; i < 9; i++) {
-      const x = Math.round((i * 59 + Math.sin(t * 0.7 + i) * 18 + FW) % FW), y = Math.round(138 + (i * 13) % 30 + Math.sin(t * 1.3 + i * 2) * 4);
+      const x = Math.round((i * 59 + Math.sin(t * 0.7 + i) * 18 + BW) % BW), y = Math.round(138 + (i * 13) % 30 + Math.sin(t * 1.3 + i * 2) * 4);
       if (Math.sin(t * 2.4 + i * 1.9) > 0.1) { p(g, '#e8ff9a', x, y); g.fillStyle = 'rgba(200,255,120,0.3)'; g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
     }
-    // grass swaying at the bottom edge
-    for (let x = 0; x < FW; x += 3) r(g, '#0f2614', x + (Math.sin(t * 1.8 + x * 0.25) > 0.55 ? 1 : 0), FH - 6 - (x * 7) % 5, 1, 8);
   },
 };
 
 // ---------------------------------------------------------------- Factory (ground floor)
 const MACHINES: [number, number][] = [[18, 66], [146, 72]];
+/** Things standing on the factory floor (drawn over the high-detail floor). */
+function factoryProps(g: G) {
+  for (let x = -20; x <= 20; x++) for (let y = -4; y <= 4; y++) if ((x / 20) ** 2 + (y / 4) ** 2 < 1) p(g, (x + y) % 2 ? '#24401c' : '#2e5222', 176 + x, 162 + y); // green puddle
+  crate(g, 2, 94, 26, 22); crate(g, 22, 102, 24, 20); crate(g, 6, 120, 22, 18);
+  barrel(g, 232, 104); barrel(g, 216, 112);
+}
 const factoryBg: Scene = {
   background(g) {
-    blocks(g, 0, 0, FW, 112, 14, 6, '#241a16', ['#4a362c', '#43302a', '#523c30', '#4e382e'], '#634a3c', '#33251f', 4);
+    blocks(g, 0, 0, BW, 112, 14, 6, '#241a16', ['#4a362c', '#43302a', '#523c30', '#4e382e'], '#634a3c', '#33251f', 4);
     fadeTop(g, 0, 40);
     // tall broken windows (night outside)
     for (const wx of [30, 182]) {
@@ -221,7 +203,7 @@ const factoryBg: Scene = {
       for (let y = 16; y < 112; y += 30) r(g, '#38363c', x, y, 12, 1);
     }
     // pipes on the wall, with rust and a valve
-    pipe(g, 0, 80, FW, 6);
+    pipe(g, 0, 80, BW, 6);
     pipe(g, 104, 0, 6, 80, true);
     rust(g, 106, 52, 10); rust(g, 60, 86, 6);
     r(g, '#7a3a20', 103, 30, 8, 2); r(g, '#c04a2a', 104, 28, 6, 2);
@@ -233,14 +215,7 @@ const factoryBg: Scene = {
       for (let k = 0; k < 4; k++) r(g, '#2a2e34', mx + 28, 92 + k * 4, mw - 40, 2); // vents
       g.fillStyle = '#c8ccd0'; g.beginPath(); g.arc(mx + mw - 8, 104, 4, 0, Math.PI * 2); g.fill(); // gauge
     }
-    r(g, '#1a1412', 0, 110, FW, 2); // baseboard
-    perspectiveFloor(g, 112, ['#3a383f', '#36343b', '#323037', '#2d2b32', '#28262c', '#232127'], 'rgba(0,0,0,0.35)', 9);
-    // oil stain and green puddle
-    g.fillStyle = 'rgba(10,8,12,0.55)'; g.beginPath(); g.ellipse(70, 150, 16, 4, 0, 0, Math.PI * 2); g.fill();
-    for (let x = -20; x <= 20; x++) for (let y = -4; y <= 4; y++) if ((x / 20) ** 2 + (y / 4) ** 2 < 1) p(g, (x + y) % 2 ? '#24401c' : '#2e5222', 176 + x, 162 + y);
-    // crates and barrels in the corners
-    crate(g, 2, 94, 26, 22); crate(g, 22, 102, 24, 20); crate(g, 6, 120, 22, 18);
-    barrel(g, 232, 104); barrel(g, 216, 112);
+    r(g, '#1a1412', 0, 110, BW, 2); // baseboard
   },
   anim(g, t) {
     // moonbeams coming in through the windows, with dust
@@ -267,12 +242,18 @@ const factoryBg: Scene = {
 };
 
 // ---------------------------------------------------------------- Basement
+/** Things lying on the basement floor (drawn over the high-detail floor). */
+function basementProps(g: G) {
+  crate(g, 4, 130, 22, 16);
+  const R = rnd(5);
+  for (let i = 0; i < 10; i++) { const x = 30 + Math.floor(R() * 200), y = 134 + Math.floor(R() * 38); r(g, '#2c2e32', x, y, 3, 2); p(g, '#3e4146', x, y); }
+}
 const basementBg: Scene = {
   background(g) {
-    blocks(g, 0, 0, FW, 100, 20, 8, '#101114', ['#1e2024', '#1b1d21', '#212328', '#1c1e22'], '#2a2d33', '#141518', 12);
+    blocks(g, 0, 0, BW, 100, 20, 8, '#101114', ['#1e2024', '#1b1d21', '#212328', '#1c1e22'], '#2a2d33', '#141518', 12);
     const R = rnd(5);
     for (let i = 0; i < 9; i++) { // damp stains running down
-      const x = Math.floor(R() * FW), h = 20 + Math.floor(R() * 50);
+      const x = Math.floor(R() * BW), h = 20 + Math.floor(R() * 50);
       for (let y = 0; y < h; y++) if ((x + y) % 2 === 0) p(g, 'rgba(60,90,40,0.35)', x + (y % 3 === 0 ? 1 : 0), 100 - h + y);
     }
     fadeTop(g, 0, 50);
@@ -283,18 +264,9 @@ const basementBg: Scene = {
     for (let x = 110; x < 146; x += 6) { r(g, '#c8a020', x, 92, 3, 6); r(g, '#1a1a1a', x + 3, 92, 3, 6); } // warning stripes
     // pipes
     for (const x of [18, 64, 186, 232]) pipe(g, x, 0, 8, 100, true);
-    pipe(g, 0, 22, FW, 7);
+    pipe(g, 0, 22, BW, 7);
     rust(g, 20, 40, 14); rust(g, 234, 60, 12); rust(g, 140, 28, 5);
-    // sludge channel with a crusted edge
-    r(g, '#0a0b0d', 0, 100, FW, 6);
-    bands(g, ['#1c3612', '#244416', '#2a4e1a', '#305a1e'], 106, 124);
-    for (let x = 0; x < FW; x++) { if (x % 3) p(g, '#3e5a26', x, 106); if ((x * 7) % 5 === 0) p(g, '#4a6a2e', x, 107); }
-    r(g, '#1a1c1e', 0, 124, FW, 2); for (let x = 0; x < FW; x += 2) p(g, '#3e5a26', x, 123);
-    perspectiveFloor(g, 126, ['#222428', '#1f2124', '#1b1d20', '#17181b', '#131416'], 'rgba(0,0,0,0.4)', 17);
-    // debris and a puddle
-    crate(g, 4, 130, 22, 16);
-    for (let i = 0; i < 10; i++) { const x = 30 + Math.floor(R() * 200), y = 134 + Math.floor(R() * 38); r(g, '#2c2e32', x, y, 3, 2); p(g, '#3e4146', x, y); }
-    for (let x = -18; x <= 18; x++) for (let y = -3; y <= 3; y++) if ((x / 18) ** 2 + (y / 3) ** 2 < 1) p(g, (x + y) % 2 ? '#1c3014' : '#22381a', 200 + x, 160 + y);
+    r(g, '#0a0b0d', 0, 100, BW, 6); // shadow at the foot of the wall
   },
   anim(g, t) {
     // flickering bulb hanging over the door
@@ -311,14 +283,7 @@ const basementBg: Scene = {
     gr.addColorStop(0, 'rgba(120,220,80,0)');
     gr.addColorStop(1, `rgba(120,220,80,${v.toFixed(3)})`);
     g.fillStyle = gr;
-    g.fillRect(0, 70, FW, 54);
-    // bubbles popping
-    for (let i = 0; i < 12; i++) {
-      const ph = (t * 0.7 + i * 0.29) % 1;
-      if (ph < 0.5) { const x = (i * 53 + 17) % FW, s = 1 + Math.floor(ph * 4); r(g, '#9adf3a', x, 116 - s, s, s); p(g, '#d8ff9a', x, 116 - s); }
-    }
-    // slow ripples on the sludge
-    for (let i = 0; i < 6; i++) r(g, '#4a7a2a', Math.floor((t * (4 + i) + i * 47) % (FW + 10)) - 5, 110 + (i * 5) % 12, 5, 1);
+    g.fillRect(0, 70, BW, 54);
     // drops falling from the pipes
     for (const x of [21, 67, 189, 235]) {
       const k = (t * 0.9 + x * 0.01) % 1;
@@ -345,16 +310,16 @@ const abyssBg: Scene = {
     r(g, s, 26, 42, 8, 34); r(g, s, 25, 41, 10, 2); // chimney
     for (const [x, y] of [[12, 86], [30, 90], [48, 84], [120, 88]]) r(g, '#2a0f3a', x, y, 4, 3); // dark windows
     // ground with rubble
-    bands(g, ['#1a0b28', '#150922', '#11071c', '#0d0516', '#090310'], 112, FH);
+    bands(g, ['#1a0b28', '#150922', '#11071c', '#0d0516', '#090310'], 112, BH);
     const R = rnd(31);
-    for (let i = 0; i < 260; i++) p(g, i % 2 ? '#22103a' : '#0a0412', Math.floor(R() * FW), 112 + Math.floor(R() * 64));
-    for (let i = 0; i < 8; i++) { const x = Math.floor(R() * FW), y = 120 + Math.floor(R() * 50); r(g, '#2a1440', x, y, 5, 3); r(g, '#3a1e58', x, y, 4, 1); }
+    for (let i = 0; i < 260; i++) p(g, i % 2 ? '#22103a' : '#0a0412', Math.floor(R() * BW), 112 + Math.floor(R() * 64));
+    for (let i = 0; i < 8; i++) { const x = Math.floor(R() * BW), y = 120 + Math.floor(R() * 50); r(g, '#2a1440', x, y, 5, 3); r(g, '#3a1e58', x, y, 4, 1); }
   },
   anim(g, t) {
     stars(g, t, 8, 70, '#a080d0', 40);
     // clouds drifting across the moon
     for (let i = 0; i < 4; i++) {
-      const x = Math.round(((t * (3 + i) + i * 90) % (FW + 80)) - 60), y = 22 + i * 13;
+      const x = Math.round(((t * (3 + i) + i * 90) % (BW + 80)) - 60), y = 22 + i * 13;
       g.fillStyle = 'rgba(30,12,48,0.55)';
       g.fillRect(x, y, 50, 4); g.fillRect(x + 8, y - 2, 30, 2); g.fillRect(x + 4, y + 4, 40, 2);
     }
@@ -362,7 +327,7 @@ const abyssBg: Scene = {
     for (let i = 0; i < 30; i++) {
       const k = (t * 0.12 + i * 0.034) % 1;
       g.fillStyle = `rgba(190,120,255,${((1 - k) * 0.7).toFixed(2)})`;
-      g.fillRect(Math.round((i * 97) % FW + Math.sin(t + i) * 4), Math.round(FH - k * FH), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
+      g.fillRect(Math.round((i * 97) % BW + Math.sin(t + i) * 4), Math.round(BH - k * BH), i % 3 ? 1 : 2, i % 3 ? 1 : 2);
     }
     // lightning every now and then: a jagged bolt and a flash
     if (t % 6 < 0.18) {
@@ -370,12 +335,56 @@ const abyssBg: Scene = {
       let x = 40 + Math.floor(R() * 170), y = 0;
       g.fillStyle = '#f0e0ff';
       while (y < 80) { const nx = x + Math.floor(R() * 7) - 3; for (let k = 0; k < 6; k++) g.fillRect(Math.round(x + (nx - x) * k / 6), y + k, 1, 1); x = nx; y += 6; }
-      g.fillStyle = 'rgba(220,190,255,0.22)'; g.fillRect(0, 0, FW, FH);
+      g.fillStyle = 'rgba(220,190,255,0.22)'; g.fillRect(0, 0, BW, BH);
     }
   },
 };
 
-export const BACKGROUNDS: Record<string, Scene> = { river: riverBg, factory: factoryBg, basement: basementBg, abyss: abyssBg };
+// ---------------------------------------------------------------- high detail (2×)
+/**
+ * A battle background in high detail: the classic back part (sky, distant factory, walls...) drawn at 2×, and the
+ * ground made of the same 32×32 tiles as the map (a little strip of map: `grid`, whose first row only gives the
+ * tiles below their neighbors), starting at `y0`. `props` are things standing on that ground.
+ */
+export function detailed(id: string, back: Scene, grid: string[], style: Style, y0: number, props?: (g: G) => void, tint?: string): Scene {
+  const rows = grid.map((r) => r.split(''));
+  const nb = (x: number, y: number) => (y < 0 ? rows[0][0] : rows[y]?.[Math.max(0, Math.min(rows[0].length - 1, x))] ?? rows[rows.length - 1][0]);
+  const layers = () => { setNeighbors(nb); return mapLayers(`battle:${id}`, rows, style); };
+  return {
+    flipped: back.flipped,
+    background(g) {
+      g.save(); g.scale(2, 2); back.background(g); g.restore();
+      const L = layers();
+      g.drawImage(L.ground, 0, 32, L.ground.width, L.ground.height - 32, 0, y0, L.ground.width, L.ground.height - 32);
+      if (props) { g.save(); g.scale(2, 2); props(g); g.restore(); }
+    },
+    anim(g, t) {
+      const L = layers();
+      for (let ty = 1; ty < rows.length; ty++) for (let tx = 0; tx < rows[ty].length; tx++) animTile32(g, rows[ty][tx], tx * 32, y0 + (ty - 1) * 32, tx, ty, t, rows[ty][tx], style);
+      if (style === 'outdoor') { // sewage spreading in the river
+        for (let ty = 1; ty < rows.length; ty++) for (let tx = 0; tx < rows[ty].length; tx++) if (rows[ty][tx] === 'g') drawSludge32(g, tx * 32, y0 + (ty - 1) * 32, tx, ty, t);
+      }
+      const wind = windLayer(L, t);
+      if (wind) g.drawImage(wind, 0, 32, wind.width, wind.height - 32, 0, y0 - 16, wind.width, wind.height - 32);
+      // the map tiles are painted in daylight colors: same night/damp tint the map gets from its atmosphere
+      if (tint) { g.fillStyle = tint; g.fillRect(0, y0 - 16, g.canvas.width, g.canvas.height - y0 + 16); }
+      // the classic animations on top: stars, moon reflection, fireflies, moonbeams, machine lights...
+      g.save(); g.scale(2, 2); back.anim?.(g, t); g.restore();
+    },
+  };
+}
+export const scaled = (back: Scene): Scene => ({
+  flipped: back.flipped, // e.g. the stairs scene, seen by someone going down
+  background(g) { g.save(); g.scale(2, 2); back.background(g); g.restore(); },
+  anim(g, t) { g.save(); g.scale(2, 2); back.anim?.(g, t); g.restore(); },
+});
+
+export const BACKGROUNDS: Record<string, Scene> = {
+  river: detailed('river', riverBg, ['................', '~~~~~~~~~~~~~~~~', '~~~~~~~~~~~~~~~~', '..,,,......,,...', '.,,,,,....,,,,,.', ',,,,,,,,,,,,,,,,'], 'outdoor', 200, undefined, 'rgba(8,12,40,0.5)'),
+  factory: detailed('factory', factoryBg, ['wwwwwwwwwwwwwwww', 'ffffffffffffffff', 'fffdddffffffffdd', 'ffffffffffffffff', 'ffffffffffffffff'], 'indoor', 224, factoryProps),
+  basement: detailed('basement', basementBg, ['wwwwwwwwwwwwwwww', 'gggggggggggggggg', 'ffffffffffffffff', 'ffffdddfffffffff', 'ffffffffffffffff', 'ffffffffffffffff'], 'basement', 212, basementProps, 'rgba(4,12,6,0.3)'),
+  abyss: scaled(abyssBg),
+};
 
 // ---------------------------------------------------------------- Platforms under the monsters
 export const PW = 96;

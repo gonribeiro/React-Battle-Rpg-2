@@ -123,9 +123,9 @@ class Game {
 
   static blank(): Save {
     return {
-      v: 2, map: 'riverbank', x: 3, y: 16, dir: 'up', party: [],
+      v: 2, map: 'riverbank', x: 8, y: 18, dir: 'up', party: [],
       bag: { heal: 2, attack_up: 2 }, flags: {},
-      rest: { map: 'riverbank', x: 3, y: 16, dir: 'up' }, time: 0, battles: 0, score: 0,
+      rest: { map: 'riverbank', x: 8, y: 18, dir: 'up' }, time: 0, battles: 0, score: 0,
     };
   }
 

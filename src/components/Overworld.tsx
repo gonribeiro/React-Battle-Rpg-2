@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { MAPS, posOf, type GameMap } from '../game/maps';
 import { BLOCK, T, drawChar, drawObject, drawTile } from '../game/sprites';
-import { setNeighbors, drawDust, drawFireflies } from '../game/tiles16';
+import { setNeighbors, drawDust, drawFireflies, fireflyAt } from '../game/tiles16';
+import { drawMood, flicker, type Light } from '../game/atmosphere';
+import { animTile32, blitLayer, drawFireflies32, drawObject32, drawSludge32, hasObject32, hasTile32, mapLayers, warmStep, windLayer } from '../game/tiles32';
+
+/** The overworld canvas has twice the resolution of the game pixels: 32×32 tiles use every pixel, the rest is drawn at 2×. */
+const R = 2;
 import { game, type Dir } from '../game/state';
 import { d, motion, run } from '../game/director';
 import { heldDir, held, isTop, pushHandler, type Btn } from '../game/input';
@@ -43,8 +48,8 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
 
   useEffect(() => {
     const cv = ref.current!;
-    cv.width = VW;
-    cv.height = VH;
+    cv.width = VW * R;
+    cv.height = VH * R;
     const g = cv.getContext('2d')!;
     g.imageSmoothingEnabled = false;
     const dark = document.createElement('canvas');
@@ -63,8 +68,8 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       const scale = cw / (tiles * T);
       VW = Math.round(cw / scale);
       VH = Math.round(ch / scale);
-      cv.width = VW;
-      cv.height = VH;
+      cv.width = VW * R;
+      cv.height = VH * R;
       const touch = document.querySelector<HTMLElement>('.touch');
       hidden = touch && touch.offsetHeight < ch * 0.5 ? Math.round(touch.offsetHeight / scale) : 0;
       dark.width = VW;
@@ -188,7 +193,11 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
     function render() {
       const s = game.s;
       const m = MAPS[s.map];
-      if (currentMap !== m.id) { currentMap = m.id; placeRef.current(m.name); } // announces entering a new area
+      if (currentMap !== m.id) { // entering a new area
+        currentMap = m.id;
+        placeRef.current(m.name);
+        if (m.hd) { setNeighbors((x, y) => m.grid[y]?.[x] ?? ''); mapLayers(m.id, m.grid, m.hd); }
+      }
       const k = motion.moving ? motion.t : 1;
       const px = (motion.moving ? motion.fromX + (s.x - motion.fromX) * k : s.x) * T;
       const py = (motion.moving ? motion.fromY + (s.y - motion.fromY) * k : s.y) * T;
@@ -201,6 +210,7 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       const cx = Math.round(camX);
       const cy = Math.round(camY);
 
+      g.setTransform(R, 0, 0, R, 0, 0); // everything below is in game pixels, except the 32×32 tiles
       g.fillStyle = '#050408';
       g.fillRect(0, 0, VW, VH);
       const x0 = Math.max(0, Math.floor(cx / T));
@@ -213,8 +223,27 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
           let t = m.grid[ty][tx];
           if (t === 'Q' && m.gate?.()) t = 'O';
           if (m.dynamicTile) t = m.dynamicTile(tx, ty, t);
-          drawTile(g, t, tx * T - cx, ty * T - cy, tx, ty, time, m.base);
+          if (!m.hd || !hasTile32(m.grid[ty][tx], m.hd)) drawTile(g, t, tx * T - cx, ty * T - cy, tx, ty, time, m.base); // classic tiles
         }
+      }
+      if (m.hd) {
+        // high-detail map: pre-drawn ground, then the small animations, the tall grass in the wind,
+        // the sewage in the river and the tree canopies (they overflow into the tiles above and beside)
+        const L = mapLayers(m.id, m.grid, m.hd);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        const SW = VW * R, SH = VH * R;
+        blitLayer(g, L.ground, -cx * R, -cy * R, SW, SH);
+        for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+          const ch = m.grid[ty][tx];
+          animTile32(g, ch, (tx * T - cx) * R, (ty * T - cy) * R, tx, ty, time, m.dynamicTile ? m.dynamicTile(tx, ty, ch) : ch, m.hd);
+        }
+        const wind = windLayer(L, time);
+        if (wind) blitLayer(g, wind, -cx * R, -cy * R - 16, SW, SH);
+        for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+          if (m.hd === 'outdoor' && m.grid[ty][tx] === 'g') drawSludge32(g, (tx * T - cx) * R, (ty * T - cy) * R, tx, ty, time); // sewage in the river
+        }
+        if (L.canopy) blitLayer(g, L.canopy, -cx * R - 8, -cy * R - 32, SW, SH);
+        g.setTransform(R, 0, 0, R, 0, 0);
       }
 
       const ents: { y: number; draw: () => void }[] = [];
@@ -225,7 +254,11 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
         ents.push({
           y: oy * T,
           draw: () => {
-            if (o.kind === 'terminal') drawTile(g, 'X', ox * T - cx, oy * T - cy, ox, oy, time, m.base);
+            if (hasObject32(o.kind)) {
+              g.setTransform(1, 0, 0, 1, 0, 0);
+              drawObject32(g, o.kind, (ox * T - cx) * R, (oy * T - cy) * R, time, { active: o.active?.(), tx: ox, ty: oy, id: o.id, item: o.item });
+              g.setTransform(R, 0, 0, R, 0, 0);
+            } else if (o.kind === 'terminal') drawTile(g, 'X', ox * T - cx, oy * T - cy, ox, oy, time, m.base);
             else drawObject(g, o.kind, ox * T - cx, oy * T - cy, time, { color: o.color, active: o.active?.(), tx: ox, ty: oy });
           },
         });
@@ -235,15 +268,30 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
         const [nx, ny] = posOf(m, n.at);
         const dir = npcFacing[`${m.id}.${n.id}`] ?? n.dir ?? 'down';
         const frame = [0, 1, 0, 2][Math.floor(time * 2.2 + i * 1.3) % 4];
-        ents.push({ y: ny * T, draw: () => drawChar(g, n.look, dir, frame, nx * T - cx, ny * T - cy) });
+        const bob = m.mood && Math.sin(time * 2.2 + i * 1.7) > 0.4 ? 1 : 0; // breathing
+        ents.push({ y: ny * T, draw: () => drawChar(g, n.look, dir, frame, nx * T - cx, ny * T - cy, bob) });
       });
       const pframe = motion.moving ? (motion.t < 0.5 ? (motion.step % 2 ? 1 : 2) : 0) : 0;
-      ents.push({ y: py + 0.5, draw: () => drawChar(g, 'adriana', s.dir, pframe, px - cx, py - cy) });
+      // idle breathing (enhanced maps): the body rises a pixel now and then
+      const pbob = m.mood && !motion.moving && Math.sin(time * 2.4) > 0.5 ? 1 : 0;
+      ents.push({ y: py + 0.5, draw: () => drawChar(g, 'adriana', s.dir, pframe, px - cx, py - cy, pbob) });
       ents.sort((a, b) => a.y - b.y).forEach((e) => e.draw());
 
       if (m.dust) drawDust(g, m.dust, cx, cy, m.w * T, m.h * T, time); // below the darkness
       const darkness = typeof m.dark === 'function' ? m.dark() : m.dark;
-      if (darkness) {
+      if (m.mood) {
+        // enhanced atmosphere: Adriana's own light only where she carries the flashlight (maps with `lightRadius`),
+        // and stairs/doors glowing so the player knows where to go
+        const own: Light[] = m.lightRadius && (m.ownLight?.() ?? true) ? [{ x: px + 8, y: py + 8, r: m.lightRadius() * flicker(time), color: '255,236,205', intensity: 1 }] : [];
+        for (let ty = y0; ty <= y1; ty++) {
+          for (let tx = x0; tx <= x1; tx++) {
+            const c = m.grid[ty][tx];
+            if (c === 'S') own.push({ x: tx * T + 8, y: ty * T + 8, r: 28 + Math.sin(time * 2.5) * 3, color: '190,200,255', intensity: 0.8 });
+            if (c === 'D') own.push({ x: tx * T + 8, y: ty * T + 12, r: 30, color: '200,210,255', intensity: 0.7 });
+          }
+        }
+        drawMood(g, dg, m.mood, VW, VH, cx, cy, time, own);
+      } else if (darkness) {
         dg.globalCompositeOperation = 'source-over';
         dg.clearRect(0, 0, VW, VH);
         dg.fillStyle = `rgba(6,4,18,${darkness})`;
@@ -280,7 +328,14 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
         g.drawImage(dark, 0, 0);
       }
 
-      if (m.fireflies) drawFireflies(g, m.fireflies, cx, cy, m.w * T, m.h * T, time);
+      if (m.fireflies && m.hd) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        drawFireflies32(g, Array.from({ length: m.fireflies }, (_, i) => {
+          const ff = fireflyAt(i, m.w * T, m.h * T, time);
+          return { x: (ff.x - cx) * R, y: (ff.y - cy) * R, glow: ff.glow };
+        }));
+        g.setTransform(R, 0, 0, R, 0, 0);
+      } else if (m.fireflies) drawFireflies(g, m.fireflies, cx, cy, m.w * T, m.h * T, time);
 
       // Chase: giant eyes appear in the middle of the screen at unpredictable moments, blocking the view
       if (game.flag('chase') && m.id === 'basement') {
@@ -298,7 +353,9 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       m.objs?.forEach((o) => {
         if (o.kind !== 'eyes' || (o.show && !o.show())) return;
         const [ox, oy] = posOf(m, o.at);
-        drawObject(g, 'eyes', ox * T - cx, oy * T - cy, time);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        drawObject32(g, 'eyes', (ox * T - cx) * R, (oy * T - cy) * R, time);
+        g.setTransform(R, 0, 0, R, 0, 0);
       });
 
     }
@@ -309,6 +366,7 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       time += dt;
       update(dt);
       render();
+      warmStep(); // prepares the remaining high-detail frames a little at a time
       raf = requestAnimationFrame(frame);
     }
     raf = requestAnimationFrame(frame);

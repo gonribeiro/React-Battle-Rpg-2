@@ -8,7 +8,7 @@ import PauseMenu from './components/PauseMenu';
 import { ChapterCard, Choice, Credits, Dialogue, Settings, StarterSelect, TouchControls } from './components/Ui';
 import { bindUI, mapMusic, run, type BattleCfg, type BattleResult, type Line } from './game/director';
 import { game } from './game/state';
-import { isMuted, onAudioChange, playMusic, setMuted, sfx, unlockAudio } from './game/audio';
+import { isMuted, onAudioChange, playAmbience, playMusic, setMuted, sfx, unlockAudio } from './game/audio';
 import { installKeyboard, onRawKey, TOUCH } from './game/input';
 import * as S from './game/story';
 
@@ -104,6 +104,7 @@ export default function App() {
         lastImage.current = null; // after a battle, the image "enters" again
         sfx('encounter');
         playMusic(cfg.music ?? (cfg.boss ? 'boss' : 'battle'));
+        playAmbience(null); // battles have no place sounds
         setTrans(true);
         await wait(750);
         return new Promise<BattleResult>((res) => {
@@ -123,7 +124,7 @@ export default function App() {
       flash: (c = '#fff') => { setFlash(c); setTimeout(() => setFlash(null), 200); },
       toast: showToast,
       refresh: bump,
-      title: () => { resetUi(); setScene('title'); playMusic(null); },
+      title: () => { resetUi(); setScene('title'); playMusic(null); playAmbience(null); },
     });
     // with the bag open, "Salvo" appears next to the Save button (not in the middle of the screen)
     const offSaved = game.onSave(() => { if (!menuOpen.current) showToast('Salvo'); });
@@ -132,7 +133,7 @@ export default function App() {
     return () => { off(); offSaved(); offSound(); clearInterval(autosave); };
   }, [showToast]);
 
-  const goToTitle = useCallback(() => { resetUi(); setScene('title'); playMusic(null); }, []);
+  const goToTitle = useCallback(() => { resetUi(); setScene('title'); playMusic(null); playAmbience(null); }, []);
 
   function startNewGame() {
     game.newGame();

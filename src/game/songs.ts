@@ -2,8 +2,21 @@
 // Each token takes one step (an eighth note by default): note (C4, F#3, Bb2), "-" sustains, "." rests.
 // In the drum track: k = kick, s = snare, h = hi-hat, o = open hi-hat.
 
-export interface Track { wave: OscillatorType | 'drums'; vol: number; notes: string }
-export interface Song { bpm: number; div?: number; loop: boolean; tracks: Track[]; vol?: number }
+/** 16-bit style voices (softer, SNES-like); without it a track uses the plain chiptune `wave`. */
+export type Instrument = 'flute' | 'strings' | 'bass' | 'harp';
+export interface Track {
+  wave: OscillatorType | 'drums'; vol: number; notes: string;
+  instr?: Instrument;
+  /** Stereo position, -1 (left) to 1 (right). */
+  pan?: number;
+}
+export interface Song {
+  bpm: number; div?: number; loop: boolean; tracks: Track[]; vol?: number;
+  /** SNES-style echo: delay in seconds, feedback and wet level (0–1). */
+  echo?: { time: number; feedback: number; wet: number };
+  /** Room reverb: tail length in seconds and wet level (0–1). */
+  reverb?: { seconds: number; wet: number };
+}
 
 const titleSong: Song = {
   bpm: 112, loop: true,
@@ -24,6 +37,20 @@ const riverSong: Song = {
   ],
 };
 
+// Enhanced 16-bit riverbank song: same notes as `riverSong`, with 16-bit style voices, stereo, echo and reverb
+// (see renderSong in audio.ts to compare both).
+const river16: Song = {
+  bpm: 76, loop: true, vol: 0.58, // evened out to the same loudness as riverSong
+  echo: { time: 0.395, feedback: 0.28, wet: 0.22 }, // echo of 3 eighth notes, like the SNES echo
+  reverb: { seconds: 2.6, wet: 0.35 }, // night air over the river
+  tracks: [
+    { ...riverSong.tracks[0], instr: 'flute', vol: 0.15, pan: -0.15 },
+    { ...riverSong.tracks[1], instr: 'bass', vol: 0.2 },
+    { ...riverSong.tracks[2], instr: 'harp', vol: 0.06, pan: 0.35 },
+    // soft string pad holding the chords (Am F G E Am F Dm E)
+    { wave: 'sawtooth', instr: 'strings', vol: 0.035, pan: -0.3, notes: 'E4 - - - - - - - | C4 - - - - - - - | D4 - - - - - - - | B3 - - - - - - - | E4 - - - - - - - | C4 - - - - - - - | D4 - - - - - - - | B3 - - - - - - -' },
+  ],
+};
 const factorySong: Song = {
   bpm: 92, loop: true,
   tracks: [
@@ -31,6 +58,19 @@ const factorySong: Song = {
     { wave: 'square', vol: 0.045, notes: '. . . . . . . . | D5 - - - - - E5 F5 | E5 - - - C#5 - - - | . . . . . . . . | F5 - - - - - G5 A5 | G5 - - - F5 - E5 - | E5 - - - - - . . | C#5 - - - - - . .' },
     { wave: 'sine', vol: 0.05, notes: 'F4 - - - - - - - | F4 - - - - - - - | F4 - - - - - - - | E4 - - - - - - - | D4 - - - - - - - | D4 - - - - - - - | E4 - - - - - - - | E4 - - - - - - -' },
     { wave: 'drums', vol: 0.4, notes: 'k . . . s . . h | k . k . s . . .' },
+  ],
+};
+
+// Enhanced 16-bit factory song: same notes as `factorySong`; eerie flute lead, strings pad, deep bass and
+// the reverb of a big empty hall.
+const factory16: Song = {
+  bpm: 92, loop: true, vol: 0.48, // evened out to the same loudness as factorySong
+  reverb: { seconds: 3.4, wet: 0.42 },
+  tracks: [
+    { ...factorySong.tracks[0], instr: 'bass', vol: 0.24 },
+    { ...factorySong.tracks[1], instr: 'flute', vol: 0.12, pan: 0.2 },
+    { ...factorySong.tracks[2], wave: 'sawtooth', instr: 'strings', vol: 0.05, pan: -0.25 },
+    { ...factorySong.tracks[3], vol: 0.34 },
   ],
 };
 
@@ -92,7 +132,10 @@ const victorySong: Song = {
 const endingSong: Song = { ...titleSong, bpm: 92 };
 
 export const SONGS = {
-  title: titleSong, river: riverSong, factory: factorySong, battle: battleSong, boss: bossSong,
+  title: titleSong, river: river16, factory: factory16, battle: battleSong, boss: bossSong,
   chase: chaseSong, relief: reliefSong, victory: victorySong, ending: endingSong,
 };
 export type SongId = keyof typeof SONGS;
+
+/** Classic 8-bit versions of songs that were enhanced (dev comparison only). */
+export const CLASSIC_SONGS: Partial<Record<SongId, Song>> = { river: riverSong, factory: factorySong };

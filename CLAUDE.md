@@ -78,6 +78,18 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 - Objects drawn on the map always use the tile position (`px + ...`), never fixed screen coordinates. Any random/visual variation uses the position **on the map** (`tx`, `ty`), never `px`/`py` (they change with the camera).
 - Emojis don't render in the pixel font: use SVG for icons (sound, GitHub, site).
 
+## High-detail look (enhanced 16-bit)
+
+- **The overworld canvas has twice the resolution** (`R = 2` in `Overworld.tsx`). Maps with `hd` (`'outdoor'`, `'indoor'` or `'basement'`) use the 32×32 tiles of `tiles32.ts`; the others keep the classic 16×16 tiles drawn at 2×.
+- **Characters (Adriana, Seu Zé) stay as the original 16×16 designs.** The author tried a 32×32 version and preferred the originals: don't redraw them.
+- Textures are continuous across tiles (world-space noise, `hash`/`noise` in `tiles32.ts`). Edges between terrains look at the neighbors.
+- **Performance rules (measured with CPU throttling, see `/tmp/rbr-test/perf*.cjs` approach):** the static part of a map is pre-drawn once into a few map-sized layers (`mapLayers`: ground, canopies, wind frames) through the `Pix` pixel buffer, never one `fillRect` per pixel per frame; per frame only small animations are drawn (`animTile32`), only the visible part of big layers is copied (`blitLayer`), and lights are pre-drawn stamps (`lightSprite`). Profile before optimizing.
+- **Atmosphere per map** (`mood`, `atmosphere.ts`): colored lights (round or cone), mist, color grade, vignette. Adriana gives off no light herself: her own light only exists on maps with `lightRadius`, and `ownLight` turns it off when the place is lit (factory with the lamps on); the factory's three lighting stages still apply.
+- **Ambience per map** (`ambience`, `audio.ts`): river + crickets, factory hum + creaks + drips, basement rumble + drips + bubbling sludge; under the music, at the music volume, silent in battles and on the title screen.
+- **Songs** can use 16-bit voices (`instr`: flute, strings, bass, harp), stereo (`pan`), echo and reverb; an enhanced song keeps the notes of the classic one (kept in `CLASSIC_SONGS` for comparison) and is evened out to the same loudness (measure with `renderSong`).
+- Objects and the basement monsters are drawn in 32×32 (`drawObject32`). Items on the map are glass flasks whose color says what they hold (`item` on the object: red = Cura, green = Antídoto). Only the desk with the contamination sheet (`A`) has papers; the monsters on the map are pixel-art miniatures made from their real artwork (`speciesMini`).
+- **Battle backgrounds and story scenes** are rendered at 2×: the classic back part scaled, and the ground made of the map's own tiles (`detailed()` in `backgrounds.ts`), with the night/damp tint the map's atmosphere gives.
+
 ## Fonts
 
 - Body text: **VT323**.
@@ -137,7 +149,7 @@ Repository: https://github.com/gonribeiro/React-Battle-Rpg-v2. **Never commit or
 ## World and story
 
 - **There is no resting** (the car doesn't restore HP or save). HP is recovered with items; saving is automatic or through the bag.
-- **Current scope: the v1 story, and only that.** The game ends at the same point as v1: the battle against Abissal and the three endings (good, bad and secret), followed by "Parabéns!", credits and the title screen. **Don't create continuations, chapters, maps or new characters unless the author asks.** An old version with two extra chapters (city, treatment plant and lab) is in the first commit of the `desenvolvimento` branch, in case the continuation is made later.
+- **Current scope: the v1 story, and only that.** The game ends at the same point as v1: the battle against Abissal and the three endings (good, bad and secret), followed by "Parabéns!", credits and the title screen. **Don't create continuations, chapters, maps or new characters unless the author asks.** (An early draft with two extra chapters was discarded on purpose; a continuation will be written from scratch when the author asks.)
 - **There is no money.** Items come from the ground and from story gifts (e.g. Seu Zé's Cura).
 - Lines: narration in brackets `[...]`; Adriana's speech in quotes `"..."`; other characters with `speaker('Name')`.
 - Adriana comments on what she finds and why she goes back ("Vou pegar, pode ser útil..."; "Está muito escuro... volto com uma lanterna"). Lines must describe exactly what the player sees (if the item is on the floor, say it's on the floor).

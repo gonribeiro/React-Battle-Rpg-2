@@ -1,4 +1,4 @@
-import { playMusic, sfx } from './audio';
+import { playMusic, sfx, playAmbience } from './audio';
 import type { SongId } from './songs';
 import { game, healAll, type Dir, type Mon } from './state';
 import { MAPS } from './maps';
@@ -60,6 +60,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export function mapMusic() {
   const m = MAPS[game.s.map];
   playMusic(typeof m.music === 'function' ? m.music() : m.music);
+  playAmbience(m.ambience ?? null);
 }
 
 export const d = {

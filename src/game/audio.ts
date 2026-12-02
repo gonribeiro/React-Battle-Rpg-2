@@ -1,4 +1,4 @@
-import { SONGS, type SongId, type Song } from './songs';
+import { SONGS, type Instrument, type SongId, type Song, type Track } from './songs';
 
 const IDX: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -28,7 +28,7 @@ const curve = (v: number) => (v / 10) ** 2;
 const musicGain = () => curve(musicVolume) * 0.75;
 const effectsGain = () => curve(effectsVolume) * 0.45; // effects slightly below the music at the same level
 
-interface Playing { id: SongId; song: Song; gain: GainNode; toks: string[][]; step: number; next: number }
+interface Playing { id: SongId | 'preview'; song: Song; gain: GainNode; toks: string[][]; step: number; next: number; outs: AudioNode[]; extra: AudioNode[] }
 let current: Playing | null = null;
 let wanted: SongId | null = null;
 
@@ -62,6 +62,7 @@ export function unlockAudio() {
   if (!c) return;
   if (c.state === 'suspended') void c.resume();
   if (wanted && current?.id !== wanted) start(wanted);
+  if (wantedAmbience && ambience?.id !== wantedAmbience) playAmbience(wantedAmbience);
 }
 
 const audioListeners = new Set<() => void>();
@@ -109,32 +110,254 @@ export const currentSong = () => current?.id ?? null;
 function start(id: SongId | null) {
   if (!ctx) return;
   if (current) {
-    const g = current.gain;
-    g.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
-    setTimeout(() => g.disconnect(), 700);
+    const old = current;
+    old.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+    setTimeout(() => { old.gain.disconnect(); old.extra.forEach((n) => n.disconnect()); }, 700);
     current = null;
   }
   if (!id) return;
-  const song = SONGS[id];
-  const gain = ctx.createGain();
+  current = makePlaying(id, SONGS[id], musicBus, ctx.currentTime + 0.08);
+}
+
+/** Builds the nodes of a song: its gain, optional SNES-style echo and one (panned) output per track. */
+function makePlaying(id: Playing['id'], song: Song, dest: AudioNode, at: number): Playing {
+  const c = ctx!;
+  const gain = c.createGain();
   gain.gain.value = song.vol ?? 1; // evens out "fuller" tracks
-  gain.connect(musicBus);
-  current = {
-    id, song, gain, step: 0, next: ctx.currentTime + 0.08,
-    toks: song.tracks.map((t) => t.notes.split(/\s+/).filter((x) => x && x !== '|')),
+  gain.connect(dest);
+  const extra: AudioNode[] = [];
+  if (song.reverb) {
+    // room reverb: convolution with a decaying-noise impulse (generated, no audio files)
+    const conv = c.createConvolver();
+    conv.buffer = impulse(c, song.reverb.seconds);
+    const wet = c.createGain();
+    wet.gain.value = song.reverb.wet;
+    gain.connect(conv);
+    conv.connect(wet).connect(dest);
+    extra.push(conv, wet);
+  }
+  if (song.echo) {
+    // echo: delay with filtered feedback (darker repeats), mixed back in
+    const delay = c.createDelay(2);
+    delay.delayTime.value = song.echo.time;
+    const tone = c.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 2400;
+    const fb = c.createGain();
+    fb.gain.value = song.echo.feedback;
+    const wet = c.createGain();
+    wet.gain.value = song.echo.wet;
+    gain.connect(delay);
+    delay.connect(tone).connect(fb).connect(delay);
+    tone.connect(wet).connect(dest);
+    extra.push(delay, tone, fb, wet);
+  }
+  const outs = song.tracks.map((tr) => {
+    if (!tr.pan) return gain;
+    const p = c.createStereoPanner();
+    p.pan.value = tr.pan;
+    p.connect(gain);
+    extra.push(p);
+    return p;
+  });
+  return { id, song, gain, outs, extra, step: 0, next: at, toks: song.tracks.map((t) => t.notes.split(/\s+/).filter((x) => x && x !== '|')) };
+}
+
+/** Stereo impulse response of a room: noise decaying exponentially, slightly different per ear. */
+const impulses = new WeakMap<BaseAudioContext, Map<number, AudioBuffer>>();
+function impulse(c: BaseAudioContext, seconds: number): AudioBuffer {
+  let byLen = impulses.get(c);
+  if (!byLen) { byLen = new Map(); impulses.set(c, byLen); }
+  const cached = byLen.get(seconds);
+  if (cached) return cached;
+  const len = Math.floor(c.sampleRate * seconds);
+  const buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      const k = i / len;
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3.2) * (i < c.sampleRate * 0.012 ? i / (c.sampleRate * 0.012) : 1);
+    }
+  }
+  byLen.set(seconds, buf);
+  return buf;
+}
+
+// ---------------------------------------------------------------- ambience (per map, under the music)
+export type AmbienceId = 'river' | 'factory' | 'basement';
+interface Ambience { id: AmbienceId; out: GainNode; nodes: AudioScheduledSourceNode[]; nextChirp: number }
+let ambience: Ambience | null = null;
+let wantedAmbience: AmbienceId | null = null;
+
+/** Continuous background sounds of a place (river running, crickets); follows the music volume. */
+export function playAmbience(id: AmbienceId | null) {
+  wantedAmbience = id;
+  if (!ctx || ambience?.id === id) return;
+  if (ambience) {
+    const old = ambience;
+    old.out.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    setTimeout(() => { old.nodes.forEach((n) => { try { n.stop(); } catch { /* already stopped */ } }); old.out.disconnect(); }, 2500);
+    ambience = null;
+  }
+  if (id) ambience = buildAmbience(id, musicBus, ctx.currentTime);
+}
+
+function buildAmbience(id: AmbienceId, dest: AudioNode, at: number): Ambience {
+  const c = ctx!;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0, at);
+  out.gain.linearRampToValueAtTime(1, at + 2);
+  out.connect(dest);
+  const nodes: AudioScheduledSourceNode[] = [];
+  // river: a low rushing bed and a brighter trickle, each slowly swelling
+  const layer = (type: BiquadFilterType, fq: number, q: number, vol: number, lfoHz: number, depth: number, pan: number) => {
+    const src = c.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    src.playbackRate.value = 0.97 + Math.random() * 0.06;
+    const f = c.createBiquadFilter();
+    f.type = type; f.frequency.value = fq; f.Q.value = q;
+    const g = c.createGain();
+    g.gain.value = vol;
+    const lfo = c.createOscillator();
+    lfo.frequency.value = lfoHz;
+    const lg = c.createGain();
+    lg.gain.value = depth;
+    lfo.connect(lg).connect(g.gain);
+    const p = c.createStereoPanner();
+    p.pan.value = pan;
+    src.connect(f).connect(g).connect(p).connect(out);
+    src.start(at); lfo.start(at);
+    nodes.push(src, lfo);
   };
+  if (id === 'river') {
+    layer('bandpass', 420, 0.7, 0.32, 0.11, 0.1, -0.25);
+    layer('bandpass', 900, 1.1, 0.14, 0.23, 0.06, 0.3);
+    layer('highpass', 3800, 0.5, 0.025, 0.37, 0.015, 0);
+  } else if (id === 'factory') {
+    // the machines' low hum (two slightly detuned tones) and the air in the ventilation
+    for (const [f, pan] of [[55, -0.3], [55.6, 0.3], [110.4, 0]] as const) {
+      const o = c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 160;
+      const g = c.createGain();
+      g.gain.value = f > 100 ? 0.035 : 0.06;
+      const p = c.createStereoPanner();
+      p.pan.value = pan;
+      o.connect(lp).connect(g).connect(p).connect(out);
+      o.start(at);
+      nodes.push(o);
+    }
+    layer('bandpass', 260, 1.4, 0.07, 0.07, 0.03, 0.4);
+  } else if (id === 'basement') {
+    // a deep rumble from the building and the low gurgle of the sludge
+    layer('lowpass', 90, 0.7, 0.22, 0.05, 0.08, 0);
+    layer('bandpass', 180, 3, 0.05, 0.4, 0.03, -0.3);
+  }
+  return { id, out, nodes, nextChirp: at + 1.2 };
+}
+
+/** Crickets: short trains of high chirps from random sides, scheduled ahead like the music. */
+function scheduleAmbience(a: Ambience, until: number) {
+  const c = ctx!;
+  if (a.id === 'basement') {
+    // drops falling into puddles (with a little echo) and the sludge bubbling
+    while (a.nextChirp < until) {
+      const t = a.nextChirp;
+      const p = c.createStereoPanner();
+      p.pan.value = Math.random() * 1.8 - 0.9;
+      p.connect(a.out);
+      const bubble = Math.random() < 0.35;
+      for (const [delay, vol] of bubble ? [[0, 1]] : [[0, 1], [0.18, 0.35], [0.36, 0.12]]) {
+        const o = c.createOscillator();
+        o.type = 'sine';
+        const s = t + delay;
+        if (bubble) { o.frequency.setValueAtTime(140 + Math.random() * 60, s); o.frequency.exponentialRampToValueAtTime(70, s + 0.18); }
+        else { o.frequency.setValueAtTime(1500 + Math.random() * 600, s); o.frequency.exponentialRampToValueAtTime(450, s + 0.08); }
+        const g = c.createGain();
+        g.gain.setValueAtTime((bubble ? 0.05 : 0.03) * vol, s);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + (bubble ? 0.22 : 0.11));
+        o.connect(g).connect(p);
+        o.start(s); o.stop(s + 0.25);
+      }
+      a.nextChirp = t + 0.6 + Math.random() * 2;
+    }
+    return;
+  }
+  if (a.id === 'factory') {
+    // now and then: a metal creak somewhere in the building, or a drop falling from the ceiling
+    while (a.nextChirp < until) {
+      const t = a.nextChirp;
+      const p = c.createStereoPanner();
+      p.pan.value = Math.random() * 1.6 - 0.8;
+      p.connect(a.out);
+      if (Math.random() < 0.45) {
+        const o = c.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(180 + Math.random() * 120, t);
+        o.frequency.linearRampToValueAtTime(120 + Math.random() * 60, t + 0.5);
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 6;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.03, t + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+        o.connect(bp).connect(g).connect(p);
+        o.start(t); o.stop(t + 0.65);
+      } else {
+        const o = c.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(1400 + Math.random() * 500, t);
+        o.frequency.exponentialRampToValueAtTime(500, t + 0.09);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.03, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.connect(g).connect(p);
+        o.start(t); o.stop(t + 0.14);
+      }
+      a.nextChirp = t + 2 + Math.random() * 5;
+    }
+    return;
+  }
+  if (a.id !== 'river') return;
+  while (a.nextChirp < until) {
+    const t = a.nextChirp;
+    const fq = 4100 + Math.random() * 700;
+    const p = c.createStereoPanner();
+    p.pan.value = Math.random() * 1.6 - 0.8;
+    p.connect(a.out);
+    const pulses = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < pulses; i++) {
+      const o = c.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = fq;
+      const g = c.createGain();
+      const s = t + i * 0.045;
+      g.gain.setValueAtTime(0.0001, s);
+      g.gain.linearRampToValueAtTime(0.012, s + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.03);
+      o.connect(g).connect(p);
+      o.start(s); o.stop(s + 0.04);
+    }
+    a.nextChirp = t + 0.35 + Math.random() * 1.4;
+  }
 }
 
 function tick() {
-  if (!ctx || !current) return;
-  const c = current;
+  if (!ctx) return;
+  if (ambience) scheduleAmbience(ambience, ctx.currentTime + 0.3);
+  if (!current) return;
+  if (!schedule(current, ctx.currentTime + 0.15) && current) current = null;
+}
+
+/** Schedules the song's notes up to `until` (seconds). Returns false when a non-looping song has ended. */
+function schedule(c: Playing, until: number): boolean {
   const stepDur = 60 / c.song.bpm / (c.song.div ?? 2);
   const maxLen = Math.max(...c.toks.map((t) => t.length));
-  while (c.next < ctx.currentTime + 0.15) {
-    if (!c.song.loop && c.step >= maxLen) {
-      if (current === c) current = null;
-      return;
-    }
+  while (c.next < until) {
+    if (!c.song.loop && c.step >= maxLen) return false;
     c.song.tracks.forEach((tr, i) => {
       const toks = c.toks[i];
       if (!toks.length) return;
@@ -142,15 +365,108 @@ function tick() {
       const idx = c.step % toks.length;
       const tok = toks[idx];
       if (tok === '.' || tok === '-') return;
-      if (tr.wave === 'drums') { drum(tok, c.next, c.gain, tr.vol); return; }
+      if (tr.wave === 'drums') { drum(tok, c.next, c.outs[i], tr.vol); return; }
       let len = 1;
       while (idx + len < toks.length && toks[idx + len] === '-') len++;
       const f = freq(tok);
-      if (f) tone(f, c.next, len * stepDur, tr.wave, tr.vol, c.gain);
+      if (f) voice(f, c.next, len * stepDur, tr, c.outs[i]);
     });
     c.step++;
     c.next += stepDur;
   }
+  return true;
+}
+
+function voice(f: number, t: number, dur: number, tr: Track, dest: AudioNode) {
+  if (tr.instr) instrument(f, t, dur, tr.instr, tr.vol, dest);
+  else tone(f, t, dur, tr.wave as OscillatorType, tr.vol, dest);
+}
+
+/** 16-bit style voices: layered/detuned oscillators, filters, vibrato and soft envelopes. */
+function instrument(f: number, t: number, dur: number, kind: Instrument, vol: number, dest: AudioNode) {
+  if (!ctx) return;
+  const c = ctx;
+  const out = c.createGain();
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.connect(out).connect(dest);
+  const osc = (type: OscillatorType, mul: number, detune = 0) => {
+    const o = c.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    o.detune.value = detune;
+    const g = c.createGain();
+    g.gain.value = mul;
+    o.connect(g).connect(lp);
+    return o;
+  };
+  let oscs: OscillatorNode[] = [];
+  let end = t + dur;
+  const g = out.gain;
+  g.setValueAtTime(0.0001, t);
+  if (kind === 'flute') {
+    oscs = [osc('sine', 1), osc('triangle', 0.35)];
+    lp.frequency.value = 3200;
+    // vibrato that fades in, like a real flute
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 5.2;
+    const depth = c.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.35, dur));
+    lfo.connect(depth);
+    oscs.forEach((o) => depth.connect(o.frequency));
+    lfo.start(t); lfo.stop(end + 0.3);
+    g.linearRampToValueAtTime(vol, t + 0.05);
+    g.setTargetAtTime(vol * 0.85, t + 0.06, 0.2);
+    g.setTargetAtTime(0.0001, end - 0.02, 0.09);
+    end += 0.3;
+  } else if (kind === 'strings') {
+    oscs = [osc('sawtooth', 0.6, -7), osc('sawtooth', 0.6, 7)];
+    lp.frequency.value = 1400;
+    lp.Q.value = 0.6;
+    g.linearRampToValueAtTime(vol, t + 0.2);
+    g.setTargetAtTime(0.0001, end - 0.05, 0.18);
+    end += 0.6;
+  } else if (kind === 'bass') {
+    oscs = [osc('triangle', 1), osc('sine', 0.7)];
+    lp.frequency.value = 900;
+    g.linearRampToValueAtTime(vol, t + 0.012);
+    g.setTargetAtTime(vol * 0.7, t + 0.03, 0.15);
+    g.setTargetAtTime(0.0001, end - 0.02, 0.05);
+    end += 0.25;
+  } else { // harp: plucked, the filter closes as it rings
+    oscs = [osc('triangle', 1), osc('square', 0.22)];
+    lp.frequency.setValueAtTime(3800, t);
+    lp.frequency.exponentialRampToValueAtTime(800, t + 0.35);
+    g.linearRampToValueAtTime(vol, t + 0.004);
+    g.exponentialRampToValueAtTime(0.0001, t + Math.max(0.5, Math.min(1.2, dur + 0.4)));
+    end = t + 1.3;
+  }
+  oscs.forEach((o) => { o.start(t); o.stop(end); });
+}
+
+/**
+ * Renders a song to an audio buffer (offline, faster than real time), to listen to/compare arrangements.
+ * Dev only: temporarily points the synth at an offline context.
+ */
+export async function renderSong(song: Song, seconds: number, withAmbience?: AmbienceId): Promise<AudioBuffer> {
+  const off = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
+  const saved = { ctx, noiseBuf };
+  ctx = off as unknown as AudioContext;
+  noiseBuf = off.createBuffer(1, off.sampleRate, off.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  try {
+    const bus = off.createGain();
+    bus.gain.value = 0.6 * curve(2) * 0.75; // same as the game at the default music volume (2)
+    bus.connect(off.destination);
+    schedule(makePlaying('preview', song, bus, 0.05), seconds);
+    if (withAmbience) scheduleAmbience(buildAmbience(withAmbience, bus, 0), seconds);
+  } finally {
+    ctx = saved.ctx;
+    noiseBuf = saved.noiseBuf;
+  }
+  return off.startRendering();
 }
 
 function tone(f: number, t: number, dur: number, wave: OscillatorType, vol: number, dest: AudioNode, slideTo?: number) {

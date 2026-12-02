@@ -98,7 +98,7 @@ export async function intro() {
     '"Se alguém está causando tudo isso, eu vou descobrir. Aqui é a repórter Adriana do Jornal da Noite."',
   );
   set('intro');
-  d.warp('riverbank', '3', 'up');
+  d.warp('riverbank', [8, 18], 'up'); // in front of the car, on the path
   game.s.rest = { map: 'riverbank', x: game.s.x, y: game.s.y, dir: 'up' };
   d.black(false);
   game.save();

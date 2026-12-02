@@ -1,8 +1,12 @@
-// Story scenes in pixel art, drawn in code (192×108).
+// Story scenes in pixel art, drawn in code (192×108 drawing space, rendered at 2× = 384×216).
 // Each scene has a static part (drawn once) and a light animation on top.
+import { detailed, scaled } from './backgrounds';
 
-export const CW = 192;
-export const CH = 108;
+/** Size of the classic drawing space; the scenes are rendered at twice this (CW×CH) in high detail. */
+const BCW = 192;
+const BCH = 108;
+export const CW = BCW * 2;
+export const CH = BCH * 2;
 
 type G = CanvasRenderingContext2D;
 
@@ -29,8 +33,8 @@ function rnd(seed: number) {
 /** Horizontal color bands ("pixelated" sky) with dithering at the seams. */
 function bands(g: G, colors: string[], y0: number, y1: number) {
   const h = (y1 - y0) / colors.length;
-  colors.forEach((c, i) => r(g, c, 0, Math.round(y0 + i * h), CW, Math.ceil(h)));
-  colors.forEach((c, i) => { if (i) checker(g, c, 0, Math.round(y0 + i * h) - 1, CW, 1, i); });
+  colors.forEach((c, i) => r(g, c, 0, Math.round(y0 + i * h), BCW, Math.ceil(h)));
+  colors.forEach((c, i) => { if (i) checker(g, c, 0, Math.round(y0 + i * h) - 1, BCW, 1, i); });
 }
 
 /** Full moon with craters, pixel by pixel. */
@@ -52,7 +56,7 @@ function moon(g: G, cx: number, cy: number, rad: number) {
 function stars(g: G, t: number, seed: number, y1: number, avoid?: [number, number, number]) {
   const R = rnd(seed);
   for (let i = 0; i < 40; i++) {
-    const x = Math.floor(R() * CW);
+    const x = Math.floor(R() * BCW);
     const y = Math.floor(R() * y1);
     const f = R() * 6;
     if (avoid && Math.hypot(x - avoid[0], y - avoid[1]) < avoid[2]) continue;
@@ -65,14 +69,14 @@ function stars(g: G, t: number, seed: number, y1: number, avoid?: [number, numbe
 const doctorScene: Scene = {
   background(g) {
     // wall and baseboard
-    r(g, '#a9c9c4', 0, 0, CW, 72);
-    checker(g, '#9dbdb8', 0, 0, CW, 72);
-    r(g, '#cfe3df', 0, 0, CW, 3);
-    r(g, '#7d9c98', 0, 66, CW, 6);
+    r(g, '#a9c9c4', 0, 0, BCW, 72);
+    checker(g, '#9dbdb8', 0, 0, BCW, 72);
+    r(g, '#cfe3df', 0, 0, BCW, 3);
+    r(g, '#7d9c98', 0, 66, BCW, 6);
     // tiled floor
-    r(g, '#8ea4a8', 0, 72, CW, 36);
-    for (let y = 72; y < CH; y += 9) r(g, '#7c9296', 0, y, CW, 1);
-    for (let x = 0; x < CW; x += 16) r(g, '#7c9296', x + ((x / 16) % 2) * 4, 72, 1, 36);
+    r(g, '#8ea4a8', 0, 72, BCW, 36);
+    for (let y = 72; y < BCH; y += 9) r(g, '#7c9296', 0, y, BCW, 1);
+    for (let x = 0; x < BCW; x += 16) r(g, '#7c9296', x + ((x / 16) % 2) * 4, 72, 1, 36);
     // ceiling light
     r(g, '#f4fbff', 84, 3, 40, 3);
     checker(g, '#e6f2f0', 76, 6, 56, 6);
@@ -162,10 +166,10 @@ const moonScene: Scene = {
     halo.addColorStop(0, 'rgba(170,180,230,0.3)');
     halo.addColorStop(1, 'rgba(170,180,230,0)');
     g.fillStyle = halo;
-    g.fillRect(0, 0, CW, 80);
+    g.fillRect(0, 0, BCW, 80);
     moon(g, 132, 30, 17);
     // hill
-    r(g, '#0d0f1d', 0, 80, CW, 28);
+    r(g, '#0d0f1d', 0, 80, BCW, 28);
     // factory silhouette
     const s = '#06070f';
     r(g, s, 14, 52, 70, 30);      // main shed
@@ -183,12 +187,12 @@ const moonScene: Scene = {
     r(g, '#141826', 90, 68, 6, 5);
     r(g, '#1c2a18', 104, 68, 6, 5);
     // fence
-    for (let x = 0; x < CW; x += 9) r(g, '#03040a', x, 84, 1, 10);
-    r(g, '#03040a', 0, 86, CW, 1);
-    r(g, '#03040a', 0, 90, CW, 1);
+    for (let x = 0; x < BCW; x += 9) r(g, '#03040a', x, 84, 1, 10);
+    r(g, '#03040a', 0, 86, BCW, 1);
+    r(g, '#03040a', 0, 90, BCW, 1);
     // brush
     const R = rnd(5);
-    for (let x = 0; x < CW; x++) r(g, '#04050b', x, 108 - 4 - Math.floor(R() * 6), 1, 10);
+    for (let x = 0; x < BCW; x++) r(g, '#04050b', x, 108 - 4 - Math.floor(R() * 6), 1, 10);
   },
   anim(g, t) {
     stars(g, t, 21, 46, [132, 30, 24]);
@@ -213,17 +217,17 @@ const sewerScene: Scene = {
     bands(g, ['#5a4320', '#664c24', '#73562a', '#6a4f26'], 0, 72);
     const R = rnd(9);
     for (let i = 0; i < 260; i++) {
-      const x = Math.floor(R() * CW);
+      const x = Math.floor(R() * BCW);
       const y = Math.floor(R() * 70);
       const c = ['#8a6a2c', '#a07c34', '#4a3618', '#b08c40'][Math.floor(R() * 4)];
       r(g, c, x, y, 1, 1 + Math.floor(R() * 3));
     }
     // pipe bodies (they run to the right)
     for (const c of PIPES) {
-      r(g, '#8b9299', c.x, c.y - c.rad, CW - c.x, c.rad * 2);
-      r(g, '#a9b0b6', c.x, c.y - c.rad + 2, CW - c.x, 4);
-      r(g, '#6d747b', c.x, c.y + c.rad - 5, CW - c.x, 5);
-      checker(g, '#7d848b', c.x, c.y - 2, CW - c.x, 8);
+      r(g, '#8b9299', c.x, c.y - c.rad, BCW - c.x, c.rad * 2);
+      r(g, '#a9b0b6', c.x, c.y - c.rad + 2, BCW - c.x, 4);
+      r(g, '#6d747b', c.x, c.y + c.rad - 5, BCW - c.x, 5);
+      checker(g, '#7d848b', c.x, c.y - 2, BCW - c.x, 8);
       r(g, '#5b6168', c.x + 30, c.y - c.rad, 2, c.rad * 2); // joint
       // pipe mouth
       for (let y = -c.rad; y <= c.rad; y++) {
@@ -258,7 +262,6 @@ const sewerScene: Scene = {
       }
     }
     // foam and bubbles in the river
-    r(g, '#2e3f2a', 0, 72, CW, 8);
     for (let i = 0; i < 70; i++) {
       const x = (i * 37 + Math.floor(t * 20)) % 150;
       const y = 74 + ((i * 13) % 26);
@@ -275,22 +278,22 @@ const sewerScene: Scene = {
 const VP = { x: 96, y: 50 };
 const hallScene: Scene = {
   background(g) {
-    r(g, '#0b0b0f', 0, 0, CW, CH);
+    r(g, '#0b0b0f', 0, 0, BCW, BCH);
     // floor in perspective
     g.fillStyle = '#26262c';
-    g.beginPath(); g.moveTo(0, CH); g.lineTo(CW, CH); g.lineTo(VP.x + 26, VP.y + 16); g.lineTo(VP.x - 26, VP.y + 16); g.fill();
+    g.beginPath(); g.moveTo(0, BCH); g.lineTo(BCW, BCH); g.lineTo(VP.x + 26, VP.y + 16); g.lineTo(VP.x - 26, VP.y + 16); g.fill();
     for (let i = 1; i < 9; i++) {
-      const y = VP.y + 16 + (CH - VP.y - 16) * (i / 9) ** 1.6;
-      r(g, '#1d1d22', 0, Math.round(y), CW, 1);
+      const y = VP.y + 16 + (BCH - VP.y - 16) * (i / 9) ** 1.6;
+      r(g, '#1d1d22', 0, Math.round(y), BCW, 1);
     }
     // ceiling
     g.fillStyle = '#141418';
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(CW, 0); g.lineTo(VP.x + 26, VP.y - 22); g.lineTo(VP.x - 26, VP.y - 22); g.fill();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(BCW, 0); g.lineTo(VP.x + 26, VP.y - 22); g.lineTo(VP.x - 26, VP.y - 22); g.fill();
     // ceiling beams
     for (let i = 0; i < 6; i++) {
       const k = (i / 6) ** 1.5;
       const y = Math.round(VP.y - 22 - (VP.y - 22) * (1 - k));
-      const half = 26 + (CW / 2 - 26) * (1 - k);
+      const half = 26 + (BCW / 2 - 26) * (1 - k);
       r(g, '#22222a', Math.round(VP.x - half), y, Math.round(half * 2), 2);
     }
     // back wall with a dark door
@@ -300,7 +303,7 @@ const hallScene: Scene = {
     for (let i = 0; i < 5; i++) {
       const k = (i / 5) ** 1.3;
       const s = 1 - k * 0.82;
-      const off = 26 + (CW / 2 - 26) * s;
+      const off = 26 + (BCW / 2 - 26) * s;
       const h = (VP.y + 16 - (VP.y - 22)) + 80 * s;
       const top = VP.y - 22 - 46 * s;
       const w = Math.max(2, Math.round(14 * s));
@@ -343,21 +346,21 @@ const hallScene: Scene = {
 const stairsScene: Scene = {
   flipped: true,
   background(g) {
-    r(g, '#060609', 0, 0, CW, CH);
+    r(g, '#060609', 0, 0, BCW, BCH);
     // step positions: near (top) steps are tall; far (bottom) ones get shorter and shorter
     const N = 13;
     const ys = Array.from({ length: N + 1 }, (_, i) => Math.round(102 * (1 - (1 - i / N) ** 1.8)));
     const edges = (y: number) => [Math.round(26 + y * 0.5), Math.round(166 - y * 0.5)];
     // slanted side walls following the stairs
     g.fillStyle = '#1b1b22';
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(26, 0); g.lineTo(77, 102); g.lineTo(77, CH); g.lineTo(0, CH); g.fill();
-    g.beginPath(); g.moveTo(CW, 0); g.lineTo(166, 0); g.lineTo(115, 102); g.lineTo(115, CH); g.lineTo(CW, CH); g.fill();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(26, 0); g.lineTo(77, 102); g.lineTo(77, BCH); g.lineTo(0, BCH); g.fill();
+    g.beginPath(); g.moveTo(BCW, 0); g.lineTo(166, 0); g.lineTo(115, 102); g.lineTo(115, BCH); g.lineTo(BCW, BCH); g.fill();
     // rows of blocks on the walls, following the perspective
     for (let i = 0; i < N; i++) {
       const [xl, xr] = edges(ys[i]);
       g.fillStyle = '#141419';
       g.beginPath(); g.moveTo(0, ys[i] + 6); g.lineTo(xl, ys[i]); g.lineTo(xl, ys[i] + 1); g.lineTo(0, ys[i] + 7); g.fill();
-      g.beginPath(); g.moveTo(CW, ys[i] + 6); g.lineTo(xr, ys[i]); g.lineTo(xr, ys[i] + 1); g.lineTo(CW, ys[i] + 7); g.fill();
+      g.beginPath(); g.moveTo(BCW, ys[i] + 6); g.lineTo(xr, ys[i]); g.lineTo(xr, ys[i] + 1); g.lineTo(BCW, ys[i] + 7); g.fill();
     }
     // steps: tread (light) + riser (dark), fading with distance
     for (let i = 0; i < N; i++) {
@@ -390,7 +393,7 @@ const stairsScene: Scene = {
     lg.addColorStop(0, 'rgba(255,245,210,0.30)');
     lg.addColorStop(1, 'rgba(255,245,210,0)');
     g.fillStyle = lg;
-    g.fillRect(0, 0, CW, 70);
+    g.fillRect(0, 0, BCW, 70);
     // green glow down below
     const v = 0.3 + 0.12 * Math.sin(t * 1.5);
     const vg = g.createRadialGradient(96, 106, 2, 96, 106, 26);
@@ -405,4 +408,12 @@ const stairsScene: Scene = {
   },
 };
 
-export const SCENES: Record<string, Scene> = { doctor: doctorScene, moon: moonScene, sewer: sewerScene, hall: hallScene, stairs: stairsScene };
+// High detail (2×): the indoor scenes are drawn at twice the size; the two outdoor ones get the map's new
+// materials on the ground (tall grass under the moon; the river, its muddy bank and the sewage stain below the pipes).
+export const SCENES: Record<string, Scene> = {
+  doctor: scaled(doctorScene),
+  moon: detailed('scene:moon', moonScene, ['............', ',,,,,,,,,,,,', ',,,,,,,,,,,,'], 'outdoor', 184, undefined, 'rgba(8,10,34,0.62)'),
+  sewer: detailed('scene:sewer', sewerScene, ['============', '~~gg~~gg~~~~', '~~~~~~~~~~~~', '~~~~~~~~~~~~'], 'outdoor', 144, undefined, 'rgba(10,16,28,0.35)'),
+  hall: scaled(hallScene),
+  stairs: scaled(stairsScene),
+};

@@ -36,6 +36,15 @@ describe('species', () => {
   });
 });
 
+describe('poison', () => {
+  it('Jararaca and Escorpioso do not poison (only Nevoento and Esgotinho do)', () => {
+    for (const sp of ['jararaca', 'escorpioso']) {
+      for (const [, m] of SPECIES[sp].learnset) expect(MOVES[m].effect?.poison, `${sp}: ${m}`).toBeFalsy();
+    }
+    for (const sp of ['nevoento', 'esgotinho']) expect(SPECIES[sp].learnset.some(([, m]) => MOVES[m].effect?.poison)).toBe(true);
+  });
+});
+
 describe('moves and types', () => {
   it.each(Object.entries(MOVES))('%s is well-formed', (_id, m) => {
     expect(TYPES).toContain(m.type);

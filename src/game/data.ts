@@ -71,7 +71,8 @@ export const MOVES: Record<string, Move> = {
   toxic_mist: { name: 'Névoa Tóxica', type: 'poison', power: 3, accuracy: 90, effect: { poison: true, chance: 0.7 }, desc: 'Costuma envenenar.' },
   acid: { name: 'Ácido', type: 'poison', power: 5, accuracy: 100, effect: { poison: true, chance: 0.2 }, desc: 'Pode envenenar.' },
   mud_shot: { name: 'Jato de Lama', type: 'poison', power: 7, accuracy: 95, effect: { poison: true, chance: 0.1 }, desc: 'Lama tóxica.' },
-  sting: { name: 'Ferroada', type: 'poison', power: 7, accuracy: 95, effect: { poison: true, chance: 0.3 }, desc: 'Ferrão venenoso.' },
+  sting: { name: 'Ferroada', type: 'poison', power: 7, accuracy: 95, desc: 'Ferrão afiado.' }, // doesn't poison (author's choice)
+  fang: { name: 'Presa Afiada', type: 'poison', power: 6, accuracy: 95, desc: 'Mordida rápida e certeira.' },
 
   shadow_wing: { name: 'Asa Sombria', type: 'shadow', power: 6, accuracy: 100, desc: 'Asas cortantes como lâminas.' },
   abyssal_cry: { name: 'Grito Abissal', type: 'shadow', power: 0, accuracy: 100, effect: { targetAtk: -1, targetDef: -1 }, desc: 'Reduz ataque e defesa do alvo.' },
@@ -159,7 +160,7 @@ export const SPECIES: Record<string, Species> = {
   },
   jararaca: {
     name: 'Jararaca', img: I('jararaca'), type: 'poison', base: { hp: 6, atk: 3, def: 3, spd: 5 }, xp: 60,
-    learnset: [[1, 'strike'], [1, 'bite'], [6, 'acid']], desc: 'Serpente rápida e traiçoeira.',
+    learnset: [[1, 'strike'], [1, 'bite'], [6, 'fang']], desc: 'Serpente rápida e traiçoeira.',
   },
   escorpioso: {
     name: 'Escorpioso', img: I('escorpioso'), type: 'poison', base: { hp: 5, atk: 4, def: 2, spd: 4 }, xp: 60,

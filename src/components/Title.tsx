@@ -62,6 +62,7 @@ export default function Title({ onNew, onContinue }: { onNew: () => void; onCont
 
   useEffect(() => pushHandler((b: Btn) => {
     if (!started) { unlockAudio(); playMusic(null); sfx('start'); setStarted(true); return; }
+    if (view === 'how' && (b === 'up' || b === 'down')) { document.querySelector('.how')?.scrollBy({ top: b === 'up' ? -60 : 60, behavior: 'smooth' }); return; }
     if (view === 'how' || view === 'ranking') { if (b === 'a' || b === 'b' || b === 'start') { setView('menu'); sfx('cancel'); } return; }
     const n = view === 'confirm' || view === 'login' ? 2 : opts.length;
     if (b === 'up') { setCur((c) => (c + n - 1) % n); sfx('blip'); }
@@ -124,7 +125,7 @@ export default function Title({ onNew, onContinue }: { onNew: () => void; onCont
           <p><b>Pontuação:</b> cada batalha da história vencida vale 100 pontos, mais 100 por item na mochila, mais até 100 pela vida que sobrou (250 a mais se terminar com a vida cheia). O final secreto dá 1000 pontos de bônus, e há segredos escondidos que também dão pontos. As batalhas no mato alto não dão pontos, mas dão experiência. No fim, dá para colocar a pontuação na classificação geral, entrando com a conta Google.</p>
           <p><b>Evolução:</b> vencer dá experiência; ao subir de nível, os monstrinhos aprendem golpes novos e, um dia, podem evoluir.</p>
           <p><b>Salvamento:</b> o jogo salva sozinho ao trocar de lugar e em momentos importantes. Também dá para salvar pela mochila.</p>
-          <p className="panel-info">{TOUCH ? 'Toque para voltar' : 'Z para voltar'}</p>
+          <p className="panel-info">{TOUCH ? 'Arraste para ler tudo · toque para voltar' : '▲▼ para rolar · Z para voltar'}</p>
         </div>
       )}
     </div>

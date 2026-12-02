@@ -4,10 +4,10 @@ import fs from 'fs';
 const src = fs.readFileSync(new URL('../src/game/maps.ts', import.meta.url), 'utf8');
 const BLOCK = new Set('#~WHRpcmTkBFxwCPYvKXjQgVA'.split(''));
 const re = /\n  (\w+): \{\n[\s\S]*?rows: \[([\s\S]*?)\],([\s\S]*?)\n  \},/g;
-const starts = { riverbank: [3,16], factory: [13,16], basement: [1,2] };
+const starts = { riverbank: [8,18], factory: [13,16], basement: [1,2] };
 let m;
 while ((m = re.exec(src))) {
-  const id = m[1]; const rows = [...m[2].matchAll(/'([^']*)'/g)].map(x => x[1]);
+  const id = m[1]; const rows = [...m[2].matchAll(/^\s*'([^']*)',?/gm)].map(x => x[1]); // map rows only (comments may contain quotes)
   const marks = {}; rows.forEach((r, y) => [...r].forEach((c, x) => { if (/\d/.test(c)) marks[c] = [x, y]; }));
   const body = m[3];
   const targets = [];

@@ -22,7 +22,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   aspect-ratio: 320 / 224;
   background: #050408;
   container-type: inline-size;
-  font-size: clamp(14px, 3.4cqw, 28px);
+  font-size: clamp(16px, 3.9cqw, 32px); /* base size of every text (the rest is relative to it) */
   box-shadow: 0 0 0 2px #1d1a2a, 0 20px 60px rgba(0,0,0,.6);
 }
 .overworld { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
@@ -316,7 +316,7 @@ b, strong, h1, h2, h3 { font-weight: 400; }
 @media (pointer: coarse) and (orientation: portrait) {
   /* the screen fills the whole phone; the controls float on top, semi-transparent */
   .app { --ctrl: 0px; --ov: 238px; justify-content: flex-start; gap: 0; padding-top: 0; }
-  .screen { width: 100vw; height: 100dvh; aspect-ratio: auto; box-shadow: none; font-size: clamp(14px, 4.2cqw, 22px); }
+  .screen { width: 100vw; height: 100dvh; aspect-ratio: auto; box-shadow: none; font-size: clamp(16px, 4.8cqw, 25px); }
   .touch {
     position: fixed; left: 0; right: 0; bottom: 0; max-width: none; height: var(--ov);
     padding: 4px 22px calc(10px + env(safe-area-inset-bottom)); z-index: 200; pointer-events: none; align-items: flex-end;
@@ -406,7 +406,7 @@ b, strong, h1, h2, h3 { font-weight: 400; }
 /* Phone: MENU and volume side by side, bigger and easy to tap */
 @media all {
   .t-mid { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; gap: 10px; }
-  .t-mid .t-start { position: static; transform: none; height: 46px; padding: 0 22px; border-radius: 23px; font-size: 16px; }
+  .t-mid .t-start { position: static; transform: none; height: 46px; padding: 0 22px; border-radius: 23px; font-size: 18px; }
   .t-sound { width: 52px; height: 46px; border-radius: 23px; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 0;
     background: #2a2640; border: 2px solid #4a4570; color: #e8e4ff; touch-action: none; }
   .t-sound:active, .t-mid .t-start:active { filter: brightness(1.4); }
@@ -501,7 +501,7 @@ b, strong, h1, h2, h3 { font-weight: 400; }
   .ab { width: 120px; height: 112px; }
   .ab button { width: 56px; height: 56px; }
   .t-mid { left: max(10px, env(safe-area-inset-left)); top: 10px; bottom: auto; transform: none; flex-direction: column; align-items: flex-start; gap: 10px; }
-  .t-mid .t-start { height: 40px; padding: 0 16px; font-size: 14px; }
+  .t-mid .t-start { height: 40px; padding: 0 16px; font-size: 16px; }
   .t-sound { width: 46px; height: 40px; font-size: 20px; }
 }
 
@@ -610,3 +610,5 @@ b, strong, h1, h2, h3 { font-weight: 400; }
 .title-user { position: absolute; top: 2%; right: 3%; z-index: 5; font-size: .85em; opacity: .75; }
 .title-login-msg { opacity: .8; font-size: .9em; }
 .title-hint { opacity: .7; font-size: .8em; }
+/* "Como jogar" is longer than the panel: the hint (how to scroll / close) stays visible at the bottom */
+.how .panel-info { position: sticky; bottom: -.6em; margin: 0 -.6em -.6em; padding: .35em .6em .95em; background: #100e1e; border-top: 1px solid #3a3560; box-shadow: 0 .6em 0 #100e1e; }

@@ -6,15 +6,17 @@ type G = CanvasRenderingContext2D;
 let neighborOf: (tx: number, ty: number) => string = () => '';
 /** The overworld passes in the current map before drawing, so edges can check their neighbors. */
 export function setNeighbors(fn: (tx: number, ty: number) => string) { neighborOf = fn; }
+/** The tile next to (tx, ty) on the current map (used by the 32×32 tiles too). */
+export const neighbor = (tx: number, ty: number) => neighborOf(tx, ty);
 
 const r = (g: G, c: string, x: number, y: number, w: number, h: number) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-const hash = (x: number, y: number, s = 0) => {
+export const hash = (x: number, y: number, s = 0) => {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
   h = (h ^ (h >>> 13)) * 1274126177;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 };
 const GRASS_TILES = new Set(['.', ',', 'n', '#', '2', '3', 'C']);
-const isGrass = (c: string) => GRASS_TILES.has(c);
+export const isGrass = (c: string) => GRASS_TILES.has(c);
 
 function grass(g: G, px: number, py: number, tx: number, ty: number) {
   r(g, '#3f8436', px, py, T, T);
@@ -297,11 +299,17 @@ export function drawTile16(g: G, ch: string, px: number, py: number, tx: number,
 }
 
 /** Fireflies above the darkness (night at the riverbank). */
+/** Position (world pixels) and glow (0–1, or below 0.1 when off) of firefly `i`; also used to light them up. */
+export function fireflyAt(i: number, widthPx: number, heightPx: number, t: number) {
+  const bx = hash(i, 1) * widthPx, by = hash(i, 2) * heightPx;
+  return { x: bx + Math.sin(t * 0.6 + i) * 12, y: by + Math.cos(t * 0.5 + i * 1.3) * 8, glow: Math.sin(t * 2 + i * 2.1) };
+}
+
 export function drawFireflies(g: G, n: number, cx: number, cy: number, widthPx: number, heightPx: number, t: number) {
   for (let i = 0; i < n; i++) {
-    const bx = hash(i, 1) * widthPx, by = hash(i, 2) * heightPx;
-    const x = Math.round(bx + Math.sin(t * 0.6 + i) * 12 - cx), y = Math.round(by + Math.cos(t * 0.5 + i * 1.3) * 8 - cy);
-    const glow = Math.sin(t * 2 + i * 2.1);
+    const f = fireflyAt(i, widthPx, heightPx, t);
+    const x = Math.round(f.x - cx), y = Math.round(f.y - cy);
+    const glow = f.glow;
     if (glow < 0.1) continue;
     g.fillStyle = `rgba(210,255,120,${0.25 * glow})`;
     g.fillRect(x - 2, y - 2, 5, 5);

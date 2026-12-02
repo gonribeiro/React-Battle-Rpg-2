@@ -7,7 +7,7 @@ import { game } from '../../src/game/state';
 /** Decorations that are intentionally out of reach. */
 const OUT_OF_REACH = ['factory:shelf2']; // office bookshelf hidden behind a crate
 
-const ENTRY: Record<string, XY> = { riverbank: [3, 16], factory: [13, 16], basement: [1, 2] };
+const ENTRY: Record<string, XY> = { riverbank: [8, 18], factory: [13, 16], basement: [1, 2] };
 
 /** Same rules as `passable` in Overworld.tsx. */
 function passable(m: GameMap, x: number, y: number) {
