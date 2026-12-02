@@ -20,7 +20,7 @@
     "test:e2e": "playwright test",
     "test:all": "npm run typecheck && vitest run && node scripts/check-maps.mjs && playwright test",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json && tsc --noEmit -p server/tsconfig.json",
-    "ranking:dev": "cd server && wrangler d1 migrations apply react-battle-rpg-v2-ranking --local && wrangler dev --port 8787"
+    "ranking:dev": "wrangler d1 migrations apply react-battle-rpg-v2-ranking --local && wrangler dev --port 8787"
   },
   "dependencies": {
     "@fontsource/pixelify-sans": "^5.3.0",

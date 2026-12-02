@@ -1,0 +1,2 @@
+# Local secrets for `wrangler dev` (git ignores this file). Copy to .dev.vars (project root).
+GOOGLE_CLIENT_ID=

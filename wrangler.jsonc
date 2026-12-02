@@ -1,0 +1,31 @@
+// React Battle RPG v2 on Cloudflare (author's account): one Worker serves the game (static files in dist/)
+// at https://rpg.shonenbrasil.com and the ranking API at /api/* (Worker + D1 database).
+// Local:   npm run ranking:dev   (game + API at http://localhost:8787, local D1, nothing in the cloud)
+// Deploy:  only when the author asks — see "Score and ranking" in CLAUDE.md.
+{
+  "name": "react-battle-rpg-v2",
+  // Gon Ribeiro's account (the one hosting shonenbrasil). Never the BRK account. Not a credential.
+  "account_id": "5cb6b5c5c243cfa497d6f3c021059764",
+  "main": "server/src/index.ts",
+  "compatibility_date": "2026-05-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [{ "pattern": "rpg.shonenbrasil.com", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // a new database, separate from v1's Firebase (never touch v1's data)
+      "database_name": "react-battle-rpg-v2-ranking",
+      "database_id": "c6655b34-ed89-45a6-8874-e74715c0d682",
+      "migrations_dir": "server/migrations"
+    }
+  ],
+  // GOOGLE_CLIENT_ID is NOT here: it's a secret (`npx wrangler secret put GOOGLE_CLIENT_ID`; locally in .dev.vars,
+  // which git ignores). Never write credentials in this file.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://rpg.shonenbrasil.com,http://localhost:5180,http://localhost:8787"
+  }
+}
