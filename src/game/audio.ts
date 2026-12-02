@@ -434,6 +434,24 @@ function instrument(f: number, t: number, dur: number, kind: Instrument, vol: nu
     g.setTargetAtTime(vol * 0.7, t + 0.03, 0.15);
     g.setTargetAtTime(0.0001, end - 0.02, 0.05);
     end += 0.25;
+  } else if (kind === 'brass') { // synth brass for battle leads: bright attack that mellows, a little vibrato
+    oscs = [osc('sawtooth', 0.55, -5), osc('sawtooth', 0.55, 5), osc('square', 0.25)];
+    lp.Q.value = 2;
+    lp.frequency.setValueAtTime(700, t);
+    lp.frequency.exponentialRampToValueAtTime(3400, t + 0.04);
+    lp.frequency.exponentialRampToValueAtTime(1700, t + 0.25);
+    const lfo = c.createOscillator();
+    lfo.frequency.value = 5.8;
+    const depth = c.createGain();
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(f * 0.004, t + Math.min(0.3, dur));
+    lfo.connect(depth);
+    oscs.forEach((o) => depth.connect(o.frequency));
+    lfo.start(t); lfo.stop(end + 0.2);
+    g.linearRampToValueAtTime(vol, t + 0.015);
+    g.setTargetAtTime(vol * 0.75, t + 0.03, 0.12);
+    g.setTargetAtTime(0.0001, end - 0.02, 0.06);
+    end += 0.2;
   } else { // harp: plucked, the filter closes as it rings
     oscs = [osc('triangle', 1), osc('square', 0.22)];
     lp.frequency.setValueAtTime(3800, t);

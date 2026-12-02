@@ -61,11 +61,24 @@ describe('story scenes in high detail', () => {
 describe('enhanced river song', () => {
   it('same notes as the classic one, with 16-bit voices, echo and reverb', () => {
     const river = SONGS.river;
-    const classic = CLASSIC_SONGS.river!;
+    const classic = CLASSIC_SONGS.river;
     expect(river.reverb).toBeDefined();
     expect(river.echo).toBeDefined();
     expect(river.tracks.slice(0, 3).map((t) => t.notes)).toEqual(classic.tracks.map((t) => t.notes));
     expect(river.tracks.every((t) => t.instr)).toBe(true);
+  });
+});
+
+describe('every song in 16-bit', () => {
+  it('keeps all the notes of its classic version, and the melodic tracks use 16-bit voices', () => {
+    for (const [id, song] of Object.entries(SONGS)) {
+      const classic = CLASSIC_SONGS[id as keyof typeof SONGS];
+      const notes = song.tracks.map((t) => t.notes);
+      for (const t of classic.tracks) expect(notes, `${id}: ${t.notes.slice(0, 20)}`).toContain(t.notes);
+      expect(song.tracks.filter((t) => t.wave !== 'drums').every((t) => t.instr), id).toBe(true);
+      expect(song.reverb, id).toBeDefined();
+      expect(song.bpm, id).toBe(classic.bpm);
+    }
   });
 });
 
@@ -90,5 +103,27 @@ describe("Adriana's own light", () => {
     game.set('factory_light');
     expect(MAPS.factory.ownLight!()).toBe(false);
     game.set('factory_light', false);
+  });
+});
+
+describe('pixel-art toolkit of the redrawn scenes', () => {
+  it('shades with the ramp ends and outlines a figure only around it', async () => {
+    const { Art, shade, hex } = await import('../../src/game/sceneArt');
+    const cols = [hex('#000000'), hex('#808080'), hex('#ffffff')];
+    expect(shade(cols, 0, 3, 3)).toEqual(cols[0]);
+    expect(shade(cols, 1, 3, 3)).toEqual(cols[2]);
+    const a = new Art(8, 8);
+    a.rect(3, 3, 2, 2, hex('#ff0000'), 1, 1);
+    a.outline(1, hex('#000000'));
+    const painted = [...Array(64).keys()].filter((i) => a.d[i * 4 + 3] > 0).length;
+    expect(painted).toBe(4 + 8); // the 2×2 figure and its 8 outline pixels (no corners)
+    expect(a.get(2, 3)).toEqual([0, 0, 0]);
+    expect(a.get(3, 3)).toEqual([255, 0, 0]);
+  });
+
+  it('the hospital, the factory hall and the stairs are the redrawn ones', async () => {
+    const { SCENES } = await import('../../src/game/scenes');
+    const { HD_SCENES } = await import('../../src/game/scenesHd');
+    for (const id of ['doctor', 'office', 'stairs']) expect(SCENES[id]).toBe(HD_SCENES[id]);
   });
 });

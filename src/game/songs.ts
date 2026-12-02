@@ -3,7 +3,7 @@
 // In the drum track: k = kick, s = snare, h = hi-hat, o = open hi-hat.
 
 /** 16-bit style voices (softer, SNES-like); without it a track uses the plain chiptune `wave`. */
-export type Instrument = 'flute' | 'strings' | 'bass' | 'harp';
+export type Instrument = 'flute' | 'strings' | 'bass' | 'harp' | 'brass';
 export interface Track {
   wave: OscillatorType | 'drums'; vol: number; notes: string;
   instr?: Instrument;
@@ -129,13 +129,92 @@ const victorySong: Song = {
   ],
 };
 
-const endingSong: Song = { ...titleSong, bpm: 92 };
+// ---------------------------------------------------------------- enhanced 16-bit versions (same notes)
+// Each one keeps the notes of the classic song and changes only the voices, stereo, echo and reverb; `vol` is
+// evened out to the classic song's loudness (measured with renderSong).
+const title16: Song = {
+  bpm: 112, loop: true, vol: 0.49,
+  echo: { time: 0.536, feedback: 0.22, wet: 0.16 },
+  reverb: { seconds: 2, wet: 0.26 },
+  tracks: [
+    { ...titleSong.tracks[0], instr: 'flute', vol: 0.15, pan: -0.1 },
+    { ...titleSong.tracks[0], instr: 'harp', vol: 0.05, pan: 0.3 }, // the melody plucked too, for sparkle
+    { ...titleSong.tracks[1], instr: 'bass', vol: 0.22 },
+    { ...titleSong.tracks[2], instr: 'harp', vol: 0.05, pan: 0.35 },
+    { wave: 'sawtooth', instr: 'strings', vol: 0.03, pan: -0.3, notes: 'E4 - - - - - - - | D4 - - - - - - - | C4 - - - - - - - | C4 - - - - - - - | E4 - - - - - - - | D4 - - - - - - - | C4 - - - - - - - | D4 - - - - - - -' },
+    { ...titleSong.tracks[3], vol: 0.4 },
+  ],
+};
+const endingSong: Song = { ...title16, bpm: 92, echo: { time: 0.652, feedback: 0.22, wet: 0.16 } };
+
+const battle16: Song = {
+  bpm: 152, loop: true, vol: 0.31,
+  reverb: { seconds: 1.2, wet: 0.2 },
+  tracks: [
+    { ...battleSong.tracks[0], instr: 'brass', vol: 0.1 },
+    { ...battleSong.tracks[1], instr: 'bass', vol: 0.26 },
+    { ...battleSong.tracks[2], instr: 'strings', vol: 0.04, pan: -0.35 },
+    { ...battleSong.tracks[2], instr: 'strings', vol: 0.03, pan: 0.35 },
+    { ...battleSong.tracks[3] },
+  ],
+};
+
+const boss16: Song = {
+  bpm: 164, loop: true, vol: 0.3,
+  reverb: { seconds: 1.6, wet: 0.25 },
+  tracks: [
+    { ...bossSong.tracks[0], instr: 'brass', vol: 0.1 },
+    { ...bossSong.tracks[1], instr: 'bass', vol: 0.27 },
+    { ...bossSong.tracks[2], instr: 'strings', vol: 0.05, pan: -0.3 },
+    { ...bossSong.tracks[0], instr: 'harp', vol: 0.03, pan: 0.4 },
+    { ...bossSong.tracks[3] },
+  ],
+};
+
+const chase16: Song = {
+  bpm: 150, loop: true, vol: 0.34,
+  echo: { time: 0.4, feedback: 0.35, wet: 0.24 },
+  reverb: { seconds: 3.2, wet: 0.45 },
+  tracks: [
+    { ...chaseSong.tracks[0], instr: 'strings', vol: 0.07 },
+    { ...chaseSong.tracks[1], instr: 'bass', vol: 0.26 },
+    { ...chaseSong.tracks[2], instr: 'flute', vol: 0.06, pan: 0.4 },
+    { ...chaseSong.tracks[3], instr: 'harp', vol: 0.06, pan: -0.4 },
+    { ...chaseSong.tracks[4] },
+  ],
+};
+
+const relief16: Song = {
+  bpm: 84, loop: true, vol: 0.58,
+  echo: { time: 0.357, feedback: 0.25, wet: 0.18 },
+  reverb: { seconds: 2.6, wet: 0.33 },
+  tracks: [
+    { ...reliefSong.tracks[0], instr: 'flute', vol: 0.15, pan: -0.1 },
+    { ...reliefSong.tracks[1], instr: 'bass', vol: 0.18 },
+    { ...reliefSong.tracks[2], instr: 'harp', vol: 0.07, pan: 0.35 },
+    { wave: 'sawtooth', instr: 'strings', vol: 0.03, pan: -0.3, notes: 'E4 - - - - - - - | D4 - - - - - - - | C4 - - - - - - - | C4 - - - - - - - | C4 - - - - - - - | E4 - - - - - - - | D4 - - - - - - - | E4 - - - - - - -' },
+  ],
+};
+
+const victory16: Song = {
+  bpm: 150, loop: false, vol: 0.58,
+  reverb: { seconds: 1.4, wet: 0.25 },
+  tracks: [
+    { ...victorySong.tracks[0], instr: 'brass', vol: 0.11 },
+    { ...victorySong.tracks[1], instr: 'bass', vol: 0.24 },
+    { ...victorySong.tracks[2], instr: 'brass', vol: 0.04, pan: 0.3 },
+    { ...victorySong.tracks[0], instr: 'harp', vol: 0.04, pan: -0.3 },
+  ],
+};
 
 export const SONGS = {
-  title: titleSong, river: river16, factory: factory16, battle: battleSong, boss: bossSong,
-  chase: chaseSong, relief: reliefSong, victory: victorySong, ending: endingSong,
+  title: title16, river: river16, factory: factory16, battle: battle16, boss: boss16,
+  chase: chase16, relief: relief16, victory: victory16, ending: endingSong,
 };
 export type SongId = keyof typeof SONGS;
 
 /** Classic 8-bit versions of songs that were enhanced (dev comparison only). */
-export const CLASSIC_SONGS: Partial<Record<SongId, Song>> = { river: riverSong, factory: factorySong };
+export const CLASSIC_SONGS: Record<SongId, Song> = {
+  title: titleSong, river: riverSong, factory: factorySong, battle: battleSong, boss: bossSong,
+  chase: chaseSong, relief: reliefSong, victory: victorySong, ending: { ...titleSong, bpm: 92 },
+};

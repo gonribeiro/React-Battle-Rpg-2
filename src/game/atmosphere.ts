@@ -132,34 +132,30 @@ export function drawMood(g: G, dg: G, mood: Mood, VW: number, VH: number, cx: nu
     }
   }
 
-  // 2. darkness with holes where the lights are
+  // 2. darkness with holes where the lights are, and the vignette, in one low-resolution layer (drawn once, scaled up)
   dg.globalCompositeOperation = 'source-over';
   dg.clearRect(0, 0, VW, VH);
   dg.fillStyle = `rgba(${mood.ambient},${typeof mood.dark === 'function' ? mood.dark() : mood.dark})`;
   dg.fillRect(0, 0, VW, VH);
   dg.globalCompositeOperation = 'destination-out';
-  for (const l of lights) {
-    const sp = lightSprite(l.r, null, 1);
-    dg.save();
-    clipCone(dg, l);
-    dg.globalAlpha = Math.min(1, l.intensity);
-    dg.drawImage(sp, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
-    dg.restore();
-  }
-  g.drawImage(dg.canvas, 0, 0);
+  for (const l of lights) stamp(dg, l, lightSprite(l.r, null, 1), Math.min(1, l.intensity));
+  dg.globalCompositeOperation = 'source-over';
+  if (mood.vignette) dg.drawImage(vignetteLayer(VW, VH, mood.vignette), 0, 0);
+  g.drawImage(dg.canvas, 0, 0, VW, VH);
 
-  // 3. colored glow of each light (additive: warm lamps, green sludge, fireflies...)
-  g.save();
-  g.globalCompositeOperation = 'lighter';
-  for (const l of lights) {
-    const sp = lightSprite(l.r, l.color, 0.8);
+  // 3. colored glow of each light (additive: warm lamps, green sludge, fireflies...), also in one low-resolution layer
+  if (lights.length) {
+    const gc = glowLayer(VW, VH);
+    const gg = gc.getContext('2d')!;
+    gg.globalCompositeOperation = 'source-over';
+    gg.clearRect(0, 0, VW, VH);
+    gg.globalCompositeOperation = 'lighter';
+    for (const l of lights) stamp(gg, l, lightSprite(l.r, l.color, 0.8), Math.min(1, 0.22 * l.intensity));
     g.save();
-    clipCone(g, l);
-    g.globalAlpha = Math.min(1, 0.22 * l.intensity);
-    g.drawImage(sp, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    g.globalCompositeOperation = 'lighter';
+    g.drawImage(gc, 0, 0, VW, VH);
     g.restore();
   }
-  g.restore();
 
   // 4. color grade
   if (mood.grade) {
@@ -170,16 +166,42 @@ export function drawMood(g: G, dg: G, mood: Mood, VW: number, VH: number, cx: nu
     g.fillRect(0, 0, VW, VH);
     g.restore();
   }
+}
 
-  // 5. vignette
-  if (mood.vignette) {
-    const r = Math.hypot(VW, VH) / 2;
-    const gr = g.createRadialGradient(VW / 2, VH / 2, r * 0.45, VW / 2, VH / 2, r);
-    gr.addColorStop(0, 'rgba(0,0,0,0)');
-    gr.addColorStop(1, `rgba(0,0,0,${mood.vignette})`);
-    g.fillStyle = gr;
-    g.fillRect(0, 0, VW, VH);
-  }
+/** Draws a light's stamp (clipped to its beam, if it has one). */
+function stamp(g: G, l: Light, sp: HTMLCanvasElement, alpha: number) {
+  g.globalAlpha = alpha;
+  if (l.cone) { g.save(); clipCone(g, l); }
+  g.drawImage(sp, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+  if (l.cone) g.restore();
+  g.globalAlpha = 1;
+}
+
+let glowCanvas: HTMLCanvasElement | null = null;
+function glowLayer(w: number, h: number) {
+  glowCanvas ??= document.createElement('canvas');
+  if (glowCanvas.width !== w) glowCanvas.width = w;
+  if (glowCanvas.height !== h) glowCanvas.height = h;
+  return glowCanvas;
+}
+
+/** Darkening at the screen edges, pre-drawn once per screen size and strength. */
+let vignetteCache: { key: string; c: HTMLCanvasElement } | null = null;
+function vignetteLayer(w: number, h: number, strength: number) {
+  const key = `${w}x${h}|${strength}`;
+  if (vignetteCache?.key === key) return vignetteCache.c;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d')!;
+  const r = Math.hypot(w, h) / 2;
+  const gr = g.createRadialGradient(w / 2, h / 2, r * 0.45, w / 2, h / 2, r);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, `rgba(0,0,0,${strength})`);
+  g.fillStyle = gr;
+  g.fillRect(0, 0, w, h);
+  vignetteCache = { key, c };
+  return c;
 }
 
 /** Gentle flicker for flames and lamps (0.85–1.05). */

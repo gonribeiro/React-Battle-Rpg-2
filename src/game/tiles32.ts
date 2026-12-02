@@ -434,9 +434,27 @@ function planks(g: Target, ox: number, oy: number) {
 const OBJECTS32 = new Set(['sign', 'oil_lamp', 'item', 'paper', 'flashlight', 'batteries', 'switch', 'eyes', 'metal_door', 'debris', 'monster']);
 export function hasObject32(kind: string) { return OBJECTS32.has(kind); }
 
+/** Small pre-drawn images (shadows, flasks...), made once and stamped every frame instead of drawn pixel by pixel. */
+const stamps = new Map<string, HTMLCanvasElement>();
+function cachedStamp(key: string, w: number, h: number, paint: (g: G) => void) {
+  let c = stamps.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    paint(c.getContext('2d')!);
+    stamps.set(key, c);
+  }
+  return c;
+}
+
 /** Soft elliptical shadow on the ground. */
 function shadow(g: Target, cx: number, cy: number, rx: number, ry: number, a = 0.35) {
-  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 1) px(g, `rgba(0,0,0,${a})`, cx + x, cy + y);
+  const paint = (t: Target, ox: number, oy: number) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / rx) ** 2 + (y / ry) ** 2 < 1) px(t, `rgba(0,0,0,${a})`, ox + x, oy + y);
+  };
+  if (g instanceof Pix) { paint(g, cx, cy); return; }
+  g.drawImage(cachedStamp(`shadow|${rx}|${ry}|${a}`, rx * 2 + 1, ry * 2 + 1, (c) => paint(c, rx, ry)), cx - rx, cy - ry);
 }
 /** The blinking yellow "+" that marks required items. */
 function sparkle(g: Target, x: number, y: number, t: number, phase = 0) {
@@ -485,6 +503,38 @@ function speciesMini(id: string): HTMLCanvasElement | null {
   return null;
 }
 
+const FLASK = {
+  antidote: { dark: '#0f4a1c', base: '#239a3a', light: '#56d45a', top: '#a8f498', glow: '90,230,110' },
+  heal: { dark: '#5e0a14', base: '#c01c2a', light: '#ee4a4a', top: '#ff9a88', glow: '255,80,80' },
+};
+/** Glow around a flask, at full strength (the caller fades it with globalAlpha). */
+function flaskGlow(g: G, which: keyof typeof FLASK) {
+  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) {
+    const d = Math.hypot(x, y * 1.1);
+    if (d < 11 && d > 7.5) px(g, `rgba(${FLASK[which].glow},${((11 - d) / 3.5).toFixed(3)})`, 16 + x, 20 + y);
+  }
+}
+/** Glass flask with a cork, filled a bit above the middle (drawn once per liquid color). */
+function flask(g: G, which: keyof typeof FLASK) {
+  const L = FLASK[which];
+  const P = (c: string, x: number, y: number, w = 1, h = 1) => px(g, c, x, y, w, h);
+  const cx = 16, cy = 20, r = 8, level = cy - 2;
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+    const d = Math.hypot(x + 0.5, y + 0.5);
+    if (d > r) continue;
+    const X = cx + x, Y = cy + y;
+    if (d > r - 1.2) { P('#1a1420', X, Y); continue; } // outline
+    if (Y < level) { P((x + y) < -6 ? 'rgba(235,250,255,0.55)' : 'rgba(170,210,225,0.28)', X, Y); continue; } // empty glass
+    const shade = (x + 0.5) * 0.55 + (y + 0.5) * 0.45; // light from the upper left
+    P(Y === level ? L.top : shade > 3.2 ? L.dark : shade < -2.2 ? L.light : L.base, X, Y);
+  }
+  P('#1a1420', 12, 4, 8, 1); P('#1a1420', 12, 4, 1, 9); P('#1a1420', 19, 4, 1, 9); // neck outline
+  P('rgba(170,210,225,0.3)', 13, 8, 6, 5); P('rgba(235,250,255,0.6)', 14, 8, 1, 4); // neck glass
+  P('#1a1420', 11, 7, 10, 2); P('#c8dce4', 12, 7, 8, 1); P('#7a9aa8', 12, 8, 8, 1); // lip
+  P('#4a2c12', 13, 2, 6, 5); P('#9a6a38', 13, 2, 6, 1); P('#7a4e24', 13, 3, 6, 3); P('#b88850', 14, 3, 1, 2); P('#2a1608', 12, 2, 1, 5); P('#2a1608', 19, 2, 1, 5); P('#2a1608', 13, 1, 6, 1); // cork
+  P('#ffffff', 11, 15, 1, 2); P('#ffffff', 12, 14, 1, 1); P('rgba(255,255,255,0.7)', 11, 21, 1, 3); // glass shine
+}
+
 export interface Object32Extra { active?: boolean; tx?: number; ty?: number; id?: string; item?: string }
 
 /** Draws an object at screen pixel (sx, sy) of the 2× canvas (it may reach above its tile). */
@@ -499,30 +549,14 @@ export function drawObject32(g: G, kind: string, sx: number, sy: number, t: numb
   }
   if (kind === 'item') { // glass flask: red liquid for Cura, green for Antídoto
     const b = Math.round(Math.sin(t * 3) * 1.5);
-    const L = extra.item === 'antidote'
-      ? { dark: '#0f4a1c', base: '#239a3a', light: '#56d45a', top: '#a8f498', glow: 'rgba(90,230,110,' }
-      : { dark: '#5e0a14', base: '#c01c2a', light: '#ee4a4a', top: '#ff9a88', glow: 'rgba(255,80,80,' };
+    const which = extra.item === 'antidote' ? 'antidote' : 'heal';
     shadow(g, sx + 16, sy + 29, 8, 2, 0.35);
     const pulse = 0.1 + 0.05 * Math.sin(t * 2.5);
-    for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { // faint glow of the liquid
-      const d = Math.hypot(x, y * 1.1);
-      if (d < 11 && d > 7.5) px(g, `${L.glow}${(pulse * (11 - d) / 3.5).toFixed(3)})`, sx + 16 + x, sy + 20 + b + y);
-    }
-    const cx = 16, cy = 20 + b, r = 8, level = cy - 2; // round body, liquid up to a bit above the middle
-    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-      const d = Math.hypot(x + 0.5, y + 0.5);
-      if (d > r) continue;
-      const X = cx + x, Y = cy + y;
-      if (d > r - 1.2) { P('#1a1420', X, Y); continue; } // outline
-      if (Y < level) { P((x + y) < -6 ? 'rgba(235,250,255,0.55)' : 'rgba(170,210,225,0.28)', X, Y); continue; } // empty glass
-      const shade = (x + 0.5) * 0.55 + (y + 0.5) * 0.45; // light from the upper left
-      P(Y === level ? L.top : shade > 3.2 ? L.dark : shade < -2.2 ? L.light : L.base, X, Y);
-    }
-    P('#1a1420', 12, 4 + b, 8, 1); P('#1a1420', 12, 4 + b, 1, 9); P('#1a1420', 19, 4 + b, 1, 9); // neck outline
-    P('rgba(170,210,225,0.3)', 13, 8 + b, 6, 5); P('rgba(235,250,255,0.6)', 14, 8 + b, 1, 4); // neck glass
-    P('#1a1420', 11, 7 + b, 10, 2); P('#c8dce4', 12, 7 + b, 8, 1); P('#7a9aa8', 12, 8 + b, 8, 1); // lip
-    P('#4a2c12', 13, 2 + b, 6, 5); P('#9a6a38', 13, 2 + b, 6, 1); P('#7a4e24', 13, 3 + b, 6, 3); P('#b88850', 14, 3 + b, 1, 2); P('#2a1608', 12, 2 + b, 1, 5); P('#2a1608', 19, 2 + b, 1, 5); P('#2a1608', 13, 1 + b, 6, 1); // cork
-    P('#ffffff', 11, 15 + b, 1, 2); P('#ffffff', 12, 14 + b, 1, 1); P('rgba(255,255,255,0.7)', 11, 21 + b, 1, 3); // glass shine
+    g.globalAlpha = pulse; // faint glow of the liquid
+    g.drawImage(cachedStamp(`flask-glow|${which}`, 32, 32, (c) => flaskGlow(c, which)), sx, sy + b);
+    g.globalAlpha = 1;
+    g.drawImage(cachedStamp(`flask|${which}`, 32, 32, (c) => flask(c, which)), sx, sy + b);
+    const L = FLASK[which], cx = 16, cy = 20 + b, level = cy - 2;
     for (let i = 0; i < 3; i++) { // bubbles rising in the liquid
       const k = (t * 0.7 + i * 0.37) % 1;
       const by = Math.round(cy + 6 - k * 7), bx = cx - 3 + i * 3 + Math.round(Math.sin(t * 3 + i) * 0.6);

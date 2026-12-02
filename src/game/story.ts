@@ -156,7 +156,7 @@ export async function factoryEntrance(): Promise<boolean> {
 export async function officeAmbush() {
   if (f('b2')) return;
   await L(
-    { t: '[Adriana caminha pela fábrica e acessa algumas salas do prédio em busca de informações.]', img: 'scene:hall' },
+    { t: '[Adriana caminha pela fábrica e acessa algumas salas do prédio em busca de informações.]', img: 'scene:office' },
     '[Ao acessar uma das salas, um novo ataque acontece!]',
   );
   const r = await d.battle({ enemies: [{ sp: 'esgotinho', lv: 5 }], surprise: true });

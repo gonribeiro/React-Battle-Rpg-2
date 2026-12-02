@@ -3,6 +3,7 @@ import { MAPS, posOf, type GameMap } from '../game/maps';
 import { BLOCK, T, drawChar, drawObject, drawTile } from '../game/sprites';
 import { setNeighbors, drawDust, drawFireflies, fireflyAt } from '../game/tiles16';
 import { drawMood, flicker, type Light } from '../game/atmosphere';
+import { eyeSprite } from '../game/eyes';
 import { animTile32, blitLayer, drawFireflies32, drawObject32, drawSludge32, hasObject32, hasTile32, mapLayers, warmStep, windLayer } from '../game/tiles32';
 
 /** The overworld canvas has twice the resolution of the game pixels: 32×32 tiles use every pixel, the rest is drawn at 2×. */
@@ -277,7 +278,7 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       ents.push({ y: py + 0.5, draw: () => drawChar(g, 'adriana', s.dir, pframe, px - cx, py - cy, pbob) });
       ents.sort((a, b) => a.y - b.y).forEach((e) => e.draw());
 
-      if (m.dust) drawDust(g, m.dust, cx, cy, m.w * T, m.h * T, time); // below the darkness
+      if (m.dust) drawDust(g, m.dust, cx, cy, m.w * T, m.h * T, time, VW, VH); // below the darkness
       const darkness = typeof m.dark === 'function' ? m.dark() : m.dark;
       if (m.mood) {
         // enhanced atmosphere: Adriana's own light only where she carries the flashlight (maps with `lightRadius`),
@@ -376,28 +377,20 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
   return <canvas ref={ref} className="overworld" />;
 }
 
-/** Pair of huge eyes (slit pupils) in the middle of the screen, with a red tint around them. */
+/** Pair of huge eyes (slit pupils, pixel art) in the middle of the screen, with a red tint around them. */
 function drawGiantEyes(g: CanvasRenderingContext2D, VW: number, VH: number, age: number, t: number) {
   const appear = Math.min(1, age / 0.12); // opens quickly
-  const cx = VW / 2 + Math.sin(t * 37) * 1.5; // slight shake
-  const cy = VH * 0.42;
+  const cx = Math.round(VW / 2 + Math.sin(t * 37) * 1.5); // slight shake
+  const cy = Math.round(VH * 0.42);
   g.fillStyle = `rgba(120,0,0,${0.28 * appear})`;
   g.fillRect(0, 0, VW, VH);
   const w = Math.max(40, VW * 0.17);
-  const h = w * 0.42 * appear;
-  const gap = w * 0.95;
-  for (const sideSign of [-1, 1]) {
-    const ex = cx + sideSign * gap * 0.6;
-    const halo = g.createRadialGradient(ex, cy, h * 0.2, ex, cy, w * 1.1);
-    halo.addColorStop(0, 'rgba(255,40,30,0.55)');
-    halo.addColorStop(1, 'rgba(255,40,30,0)');
-    g.fillStyle = halo;
-    g.fillRect(ex - w * 1.2, cy - w * 1.2, w * 2.4, w * 2.4);
-    g.fillStyle = '#ff2a1e';
-    g.beginPath(); g.ellipse(ex, cy, w / 2, Math.max(1, h / 2), sideSign * -0.18, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffd040';
-    g.beginPath(); g.ellipse(ex, cy, w / 2 * 0.55, Math.max(1, h / 2 * 0.75), sideSign * -0.18, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#100000';
-    g.beginPath(); g.ellipse(ex, cy, w * 0.05, Math.max(1, h / 2 * 0.95), 0, 0, Math.PI * 2); g.fill(); // slit pupil
-  }
+  const gap = Math.round(w * 0.95 * 0.6);
+  const eye = eyeSprite(w, appear);
+  g.drawImage(eye.c, Math.round(cx + gap - eye.cx), Math.round(cy - eye.cy)); // right eye
+  g.save(); // left eye: the same, mirrored
+  g.translate(cx - gap, 0);
+  g.scale(-1, 1);
+  g.drawImage(eye.c, Math.round(-eye.cx), Math.round(cy - eye.cy));
+  g.restore();
 }

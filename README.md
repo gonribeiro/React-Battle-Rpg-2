@@ -10,85 +10,92 @@
   <img src="https://img.shields.io/github/stars/gonribeiro/React-Battle-Rpg-v2?label=stars&message=MIT&color=orange&labelColor=121214" alt="Stars">
 </p>
 
-Um RPG de exploração e batalhas por turnos que roda no navegador, no computador ou no celular.
+An exploration RPG with turn-based battles that runs in the browser, on desktop or mobile. The game is in Brazilian Portuguese.
 
-A repórter **Adriana**, do *Jornal da Noite*, investiga a água contaminada da cidade. A pista leva a uma fábrica abandonada, de onde um líquido estranho escorre direto para o rio, e onde criaturas agressivas se escondem no escuro.
+**Play now:** https://rpg.shonenbrasil.com
 
-> **Sobre o desenvolvimento**
+Reporter **Adriana**, from the *Jornal da Noite* news show, is investigating the city's contaminated water. The trail leads to an abandoned factory, where a strange liquid drains straight into the river and aggressive creatures hide in the dark.
+
+> **About the development**
 >
-> O [React Battle RPG v1](https://github.com/gonribeiro/React-Battle-Rpg) foi desenvolvido inteiramente à mão. A única exceção são os monstrinhos, alterados recentemente para remover as referências (nomes e artes) a uma famosa franquia de jogos.
+> [React Battle RPG v1](https://github.com/gonribeiro/React-Battle-Rpg) was written entirely by hand. The only exception is the monsters, recently changed to remove references (names and artwork) to a famous game franchise.
 >
-> Já o **React Battle RPG v2** foi desenvolvido com o uso de *vibe coding*, ou seja, com programação assistida por inteligência artificial.
+> **React Battle RPG v2** was built with *vibe coding*, that is, AI-assisted programming.
 
-## O que há de novo em relação à v1
+## What's new compared to v1
 
-- **Exploração**: mapas em pixel art para andar livremente, conversar com pessoas, examinar objetos e encontrar itens.
-- **Batalhas aleatórias** no mato alto e em lugares escuros, além das batalhas da história e contra outros personagens.
-- **Música e efeitos sonoros** originais, em estilo chiptune, sintetizados no próprio navegador.
-- **Animações de batalha**: monstrinhos balançando como nos RPGs clássicos, investidas, golpes com efeitos por tipo, números de dano, tremor de tela e golpes críticos.
-- **Progressão**: níveis, experiência, golpes novos, evolução, tipos (Água, Fogo, Planta, Veneno, Sombra), envenenamento e itens.
-- **A mesma história da v1**, agora explorável, com os três finais (bom, ruim e secreto). A continuação da investigação fica para uma próxima versão.
-- **Jogo salvo** automaticamente no navegador.
-- **Pontuação e classificação geral**: as batalhas da história dão pontos (com as regras da v1) e, no fim, dá para entrar na classificação com a conta Google.
+- **Exploration**: pixel-art maps to walk around freely, talk to people, examine objects and find items.
+- **Enhanced 16-bit look**: high-detail scenery with textures, colored lights, night mist and atmosphere for each place, plus battle backgrounds and story scenes drawn in the same style.
+- **Random battles** in tall grass and dark places, on top of the story battles and the fights against other characters.
+- **Original 16-bit soundtrack and sound effects**, synthesized in the browser, with ambient sounds for each place (the river at night, the factory, the basement).
+- **Battle animations**: monsters bobbing like in classic RPGs, lunges, attacks with effects for each type, damage numbers, screen shake and critical hits.
+- **Progression**: levels, experience, new moves, evolution, types (Water, Fire, Grass, Poison, Shadow), poisoning and items.
+- **The same story as v1**, now explorable, with the three endings (good, bad and secret). The rest of the investigation is left for a future version.
+- **Automatic saving** in the browser.
+- **Score and online ranking**: the story battles give points (using the v1 rules) and, at the end, you can join the ranking with your Google account.
 
-A regra de batalha da v1 continua lá: cada golpe soma o ataque a um dado de 1 a 6, contra a defesa somada a outro dado.
+The v1 battle rule is still there: each attack adds the attacker's attack to a 1–6 die roll, against the defense plus another die roll.
 
-## Controles
+## Controls
 
-| Ação | Teclado | Botões na tela (celular e computador) |
+| Action | Keyboard | On-screen buttons (mobile and desktop) |
 | --- | --- | --- |
-| Andar | Setas ou WASD | Direcional |
-| Correr | Segurar X ou Shift | Segurar B |
-| Interagir / confirmar | Z, Enter ou Espaço | A |
-| Voltar | X | B |
-| Mochila (itens, diário, salvar, som) | Esc | MOCHILA |
-| Som (volumes e liga/desliga) | M liga/desliga | Botão de som |
+| Walk | Arrow keys or WASD | D-pad |
+| Run | Hold X or Shift | Hold B |
+| Interact / confirm | Z, Enter or Space | A |
+| Back | X | B |
+| Bag (items, journal, save, sound) | Esc | MOCHILA |
+| Sound (volumes and on/off) | M toggles sound | Sound button |
 
-## Rodando localmente
-
-```bash
-$ git clone https://github.com/gonribeiro/React-Battle-Rpg-v2 # clone o projeto
-$ cd React-Battle-Rpg-v2  # acesse
-$ npm install             # instale as dependências
-$ npm run dev             # http://localhost:5180 (ou a porta que o Vite indicar)
-$ npm run build           # gera a versão de produção em dist/
-```
-
-Para gerar a versão de produção, é preciso configurar a classificação (login com Google), copiando `.env.example` para `.env.local` e preenchendo os dois campos. Sem isso, o jogo roda em modo de desenvolvimento com a classificação e o login desligados.
-
-### Testes
+## Running locally
 
 ```bash
-$ npm test                # testes rápidos: regras, dados, mapas, salvamento e roteiro (Vitest)
-$ npm run test:e2e        # testes no navegador: telas, batalha, fuga e os três finais (Playwright + Chrome)
-$ npm run test:all        # tudo: tipos, testes rápidos, verificador de mapas e testes no navegador
+$ git clone https://github.com/gonribeiro/React-Battle-Rpg-v2 # clone the project
+$ cd React-Battle-Rpg-v2  # enter the folder
+$ npm install             # install the dependencies
+$ npm run dev             # http://localhost:5180 (or the port Vite shows)
+$ npm run build           # builds the production version into dist/
 ```
 
-Os testes no navegador usam o Google Chrome instalado na máquina (`/usr/bin/google-chrome`); para outro caminho, defina `CHROME_PATH`.
+Building the production version requires the ranking settings (Google sign-in): copy `.env.example` to `.env.local` and fill in both fields. Without them, the game runs in development mode with the ranking and the sign-in turned off.
 
-O jogo é 100% estático: o conteúdo de `dist/` pode ser publicado em qualquer hospedagem de arquivos (Cloudflare Pages, Firebase Hosting, GitHub Pages etc.), inclusive em uma subpasta.
+### Tests
 
-## Estrutura
+```bash
+$ npm test                # fast tests: rules, data, maps, saving and the story script (Vitest)
+$ npm run test:e2e        # browser tests: screens, battles, the chase and the three endings (Playwright + Chrome)
+$ npm run test:all        # everything: types, fast tests, the map checker and the browser tests
+```
 
-- `src/game/data.ts`: tipos, golpes, monstrinhos e itens
-- `src/game/story.ts`: o roteiro, com todas as cenas, diálogos e eventos
-- `src/game/maps.ts`: os mapas, desenhados como texto (cada caractere é um tile)
-- `src/game/songs.ts` e `src/game/audio.ts`: as músicas e o sintetizador
-- `src/game/sprites.ts`: a pixel art dos personagens, tiles e objetos
-- `src/components/`: cenário, batalha, menus e diálogos
-- `server/`: o servidor da classificação (Cloudflare Worker + banco D1)
+The browser tests use the Google Chrome installed on the machine (`/usr/bin/google-chrome`); for another path, set `CHROME_PATH`.
 
-## Créditos
+### Hosting
 
-- **Criação, história e personagens:** Tiago Ribeiro
-- **Artes dos monstrinhos e personagens:** geradas por IA
-- **Feito com:** React, TypeScript e Vite
-- **Código aberto:** [github.com/gonribeiro/React-Battle-Rpg-v2](https://github.com/gonribeiro/React-Battle-Rpg-v2)
-- **Site:** [shonenbrasil.com/games](https://www.shonenbrasil.com/games/), com outros jogos do autor
+A single Cloudflare Worker serves the game (the static files in `dist/`) and the ranking API (`/api/*`), with a D1 database for the scores. The configuration is in `wrangler.jsonc`, and `npm run ranking:dev` runs both locally after a build.
 
-## Licença
+## Project structure
 
-Este projeto está licenciado sob a Licença MIT. Veja o arquivo de [LICENÇA](LICENSE.md) para detalhes.
+- `src/game/data.ts`: types, moves, monsters and items
+- `src/game/story.ts`: the script, with every scene, dialogue and event
+- `src/game/maps.ts`: the maps, drawn as text (each character is a tile), with their lights and atmosphere
+- `src/game/tiles32.ts` and `src/game/atmosphere.ts`: the high-detail scenery and the lighting
+- `src/game/scenesHd.ts` and `src/game/sceneArt.ts`: the story scenes drawn in high detail
+- `src/game/songs.ts` and `src/game/audio.ts`: the music, the ambient sounds and the synthesizer
+- `src/game/sprites.ts`: the pixel art of the characters and the classic tiles
+- `src/components/`: overworld, battle, menus and dialogues
+- `server/`: the ranking server (Cloudflare Worker + D1 database)
+
+## Credits
+
+- **Creation, story and characters:** Tiago Ribeiro
+- **Monster and character artwork:** AI-generated
+- **Built with:** React, TypeScript and Vite
+- **Open source:** [github.com/gonribeiro/React-Battle-Rpg-v2](https://github.com/gonribeiro/React-Battle-Rpg-v2)
+- **Website:** [shonenbrasil.com/games](https://www.shonenbrasil.com/games/), with the author's other games
+
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE.md) file for details.
 
 ---
-<p align="center">História e jogo criados por 💜 Tiago Ribeiro</p>
+<p align="center">Story and game created with 💜 by Tiago Ribeiro</p>

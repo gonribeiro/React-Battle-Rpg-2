@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mon, openGame, continueGame, trackErrors } from './helpers';
 
 // Regression: every story scene must actually draw pixels inside the dialogue frame.
-for (const id of ['doctor', 'moon', 'sewer', 'hall', 'stairs']) {
+for (const id of ['doctor', 'moon', 'sewer', 'office', 'stairs']) {
   test(`scene "${id}" is drawn`, async ({ page }) => {
     const errors = trackErrors(page);
     await openGame(page, { map: 'riverbank', x: 3, y: 16, party: [mon('marolinho', 5)], flags: { intro: true } });

@@ -320,20 +320,20 @@ export function drawFireflies(g: G, n: number, cx: number, cy: number, widthPx: 
 
 /** Dust in the air (interiors): light particles drifting slowly. Drawn below the darkness,
  *  so it only shows where there's light (flashlight beam, lamps on). */
-export function drawDust(g: G, n: number, cx: number, cy: number, widthPx: number, heightPx: number, t: number) {
+export function drawDust(g: G, n: number, cx: number, cy: number, widthPx: number, heightPx: number, t: number, viewW = Infinity, viewH = Infinity) {
   for (let i = 0; i < n; i++) {
     const drift = 3 + hash(i, 5) * 5;
-    const x = ((hash(i, 1) * widthPx + t * drift + Math.sin(t * 0.4 + i) * 10) % widthPx) - cx;
-    const y = ((hash(i, 2) * heightPx + t * drift * 0.35 + Math.cos(t * 0.3 + i * 1.7) * 6) % heightPx) - cy;
+    const x = Math.round(((hash(i, 1) * widthPx + t * drift + Math.sin(t * 0.4 + i) * 10) % widthPx) - cx);
+    const y = Math.round(((hash(i, 2) * heightPx + t * drift * 0.35 + Math.cos(t * 0.3 + i * 1.7) * 6) % heightPx) - cy);
+    if (x < -2 || y < -2 || x > viewW + 2 || y > viewH + 2) continue; // off screen
     const shimmer = 0.5 + 0.5 * Math.sin(t * 0.9 + i * 2.3);
     const a = 0.35 + 0.45 * shimmer;
-    const big = hash(i, 3) > 0.7;
-    if (big) { // cross-shaped sparkle (not square)
-      g.fillStyle = `rgba(235,230,210,${a * 0.3})`;
-      g.fillRect(Math.round(x) - 1, Math.round(y), 1, 1); g.fillRect(Math.round(x) + 1, Math.round(y), 1, 1);
-      g.fillRect(Math.round(x), Math.round(y) - 1, 1, 1); g.fillRect(Math.round(x), Math.round(y) + 1, 1, 1);
+    if (hash(i, 3) > 0.7) { // cross-shaped sparkle (not square)
+      g.fillStyle = `rgba(235,230,210,${(a * 0.3).toFixed(2)})`;
+      g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1);
+      g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1);
     }
-    g.fillStyle = shimmer > 0.93 ? 'rgba(255,252,235,0.95)' : `rgba(230,225,210,${a})`; // twinkles every now and then
-    g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    g.fillStyle = shimmer > 0.93 ? 'rgba(255,252,235,0.95)' : `rgba(230,225,210,${a.toFixed(2)})`; // twinkles every now and then
+    g.fillRect(x, y, 1, 1);
   }
 }
