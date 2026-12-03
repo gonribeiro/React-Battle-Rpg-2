@@ -3,6 +3,9 @@ import { MAPS, posOf, type GameMap } from '../game/maps';
 import { BLOCK, T, drawChar, drawObject, drawTile } from '../game/sprites';
 import { setNeighbors, drawDust, drawFireflies, fireflyAt } from '../game/tiles16';
 import { drawMood, flicker, type Light } from '../game/atmosphere';
+
+/** Where Adriana's light points for each facing direction. */
+const BEAM_DIR: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 import { eyeSprite } from '../game/eyes';
 import { animTile32, blitLayer, drawFireflies32, drawObject32, drawSludge32, hasObject32, hasTile32, mapLayers, warmStep, windLayer } from '../game/tiles32';
 
@@ -281,15 +284,17 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
       if (m.dust) drawDust(g, m.dust, cx, cy, m.w * T, m.h * T, time, VW, VH); // below the darkness
       const darkness = typeof m.dark === 'function' ? m.dark() : m.dark;
       if (m.mood) {
-        // enhanced atmosphere: Adriana's own light only where she carries the flashlight (maps with `lightRadius`),
-        // and stairs/doors glowing so the player knows where to go
-        const own: Light[] = m.lightRadius && (m.ownLight?.() ?? true) ? [{ x: px + 8, y: py + 8, r: m.lightRadius() * flicker(time), color: '255,236,205', intensity: 1 }] : [];
-        for (let ty = y0; ty <= y1; ty++) {
-          for (let tx = x0; tx <= x1; tx++) {
-            const c = m.grid[ty][tx];
-            if (c === 'S') own.push({ x: tx * T + 8, y: ty * T + 8, r: 28 + Math.sin(time * 2.5) * 3, color: '190,200,255', intensity: 0.8 });
-            if (c === 'D') own.push({ x: tx * T + 8, y: ty * T + 12, r: 30, color: '200,210,255', intensity: 0.7 });
-          }
+        // enhanced atmosphere: the light Adriana points ahead of her (phone or flashlight, `beam`): a short beam
+        // in the direction she faces, plus a very faint spill on herself so she can barely be seen.
+        // Doors and stairs don't glow (author's choice: the player has to find them in the dark).
+        const own: Light[] = [];
+        const beam = m.beam?.() ?? 0;
+        if (beam > 0) {
+          const [bx, by] = BEAM_DIR[s.dir];
+          own.push(
+            { x: px + 8 + bx * 4, y: py + 9 + by * 3, r: beam * flicker(time), color: '235,242,255', intensity: 1, cone: { dir: Math.atan2(by, bx), spread: 0.42 } },
+            { x: px + 8, y: py + 9, r: 10, color: '235,242,255', intensity: 0.15 },
+          );
         }
         drawMood(g, dg, m.mood, VW, VH, cx, cy, time, own);
       } else if (darkness) {
@@ -309,23 +314,6 @@ export default function Overworld({ onMenu, onPlace }: { onMenu: () => void; onP
         dg.beginPath();
         dg.arc(lx, ly, r, 0, Math.PI * 2);
         dg.fill();
-        // Stairs and doors glow a little in the dark, so the player knows where to go.
-        for (let ty = y0; ty <= y1; ty++) {
-          for (let tx = x0; tx <= x1; tx++) {
-            const c = m.grid[ty][tx];
-            if (c !== 'S' && c !== 'D') continue;
-            const gx = tx * T - cx + 8;
-            const gy = ty * T - cy + 8;
-            const gr = c === 'S' ? 26 + Math.sin(time * 2.5) * 3 : 18;
-            const gl = dg.createRadialGradient(gx, gy, 2, gx, gy, gr);
-            gl.addColorStop(0, 'rgba(0,0,0,0.9)');
-            gl.addColorStop(1, 'rgba(0,0,0,0)');
-            dg.fillStyle = gl;
-            dg.beginPath();
-            dg.arc(gx, gy, gr, 0, Math.PI * 2);
-            dg.fill();
-          }
-        }
         g.drawImage(dark, 0, 0);
       }
 

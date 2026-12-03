@@ -1,6 +1,6 @@
 // Enhanced 16-bit look and sound (atmosphere per map, ambience, richer songs).
 import { describe, expect, it } from 'vitest';
-import { MAPS } from '../../src/game/maps';
+import { BEAM, MAPS } from '../../src/game/maps';
 import { ITEMS } from '../../src/game/data';
 import { CLASSIC_SONGS, SONGS } from '../../src/game/songs';
 
@@ -28,7 +28,7 @@ describe('atmosphere', () => {
     expect(lamp!.walkable).toBeFalsy();
   });
 
-  it('no light around Adriana at the riverbank (she has no flashlight there)', () => {
+  it('no light around Adriana at the riverbank (only the beam of her phone)', () => {
     expect(MAPS.riverbank.lightRadius).toBeUndefined();
   });
 
@@ -95,14 +95,23 @@ describe('items on the map', () => {
   });
 });
 
-describe("Adriana's own light", () => {
-  it('factory: only while the lamps are off (she gives off no light herself)', async () => {
+describe("Adriana's light (a short beam ahead of her, not a glow around her)", () => {
+  it('riverbank: the phone\'s flashlight', () => {
+    expect(MAPS.riverbank.beam!()).toBe(BEAM.phone);
+  });
+  it('factory: only while the lamps are off; the real flashlight reaches a bit further than the phone', async () => {
     const { game } = await import('../../src/game/state');
     game.set('factory_light', false);
-    expect(MAPS.factory.ownLight!()).toBe(true);
+    expect(MAPS.factory.beam!()).toBe(BEAM.phone);
+    game.set('flashlight'); game.set('batteries');
+    expect(MAPS.factory.beam!()).toBe(BEAM.flashlight);
     game.set('factory_light');
-    expect(MAPS.factory.ownLight!()).toBe(false);
+    expect(MAPS.factory.beam!()).toBe(0);
     game.set('factory_light', false);
+    // basement chase: the flashlight broke, she's back to the phone
+    game.set('flashlight_broken');
+    expect(MAPS.basement.beam!()).toBe(BEAM.phone);
+    for (const k of ['flashlight', 'batteries', 'flashlight_broken']) game.set(k, false);
   });
 });
 

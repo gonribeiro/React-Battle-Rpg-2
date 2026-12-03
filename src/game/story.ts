@@ -92,7 +92,7 @@ export async function intro() {
   await d.card('Uma investigação do Jornal da Noite', 'A Fábrica');
   await L(
     '[Gravando pelo celular]',
-    { t: '"04 de abril, 3 horas da madrugada."', img: 'scene:moon' },
+    { t: '"4 de abril, 3 horas da madrugada."', img: 'scene:moon' },
     '"Minhas investigações sobre a água me trouxeram a uma fábrica abandonada no interior do estado."',
     { t: '"Passei o dia observando à distância e, mesmo abandonada, uma grande quantidade de um estranho líquido saía por canos da fábrica direto para o rio. E não parece ser simplesmente esgoto."', img: 'scene:sewer' },
     '"Se alguém está causando tudo isso, eu vou descobrir. Aqui é a repórter Adriana do Jornal da Noite."',
@@ -107,7 +107,7 @@ export async function intro() {
     TOUCH
       ? '[Direcional: andar · A: interagir · B segurado: correr · MOCHILA: itens, diário e mais.]'
       : '[Setas/WASD: andar · Z/Enter: interagir · X segurado: correr · Esc: mochila (itens, diário e mais).]',
-    '[A única entrada da fábrica fica do outro lado do rio. No mato alto, monstrinhos podem aparecer!]',
+    speaker('Adriana')('Aqui está muito escuro. Vou ligar a lanterna.'),
   );
 }
 
@@ -115,10 +115,14 @@ export async function intro() {
 
 export async function ze() {
   const Z = speaker('Seu Zé');
+  const A = speaker('Adriana');
   if (!f('ze')) {
     set('ze');
     await L(
-      Z('Opa! Quase me matou de susto, moça. Pescar? Que nada. Pesquei aqui a vida inteira, mas agora só venho de noite ver essa gosma descendo dos canos.'),
+      Z('Opa! Quase me matou de susto, moça.'),
+      A('O que o senhor está fazendo aqui?'),
+      Z('Pesquei aqui a vida inteira, mas agora só venho de noite ver essa gosma descendo dos canos. E você, quem é?'),
+      A('Eu me chamo Adriana. Sou repórter do Jornal da Noite.'),
       Z('Repórter, é? Então anota aí: faz semanas que não sai um peixe vivo desse rio.'),
       Z('E de madrugada aparecem uns bichos estranhos no mato. Agressivos que só vendo.'),
       Z('Leva isso aqui. Minha neta trabalha numa farmácia, sempre me enche disso.'),
@@ -143,8 +147,8 @@ export async function factoryEntrance(): Promise<boolean> {
     scoreWin(r);
     set('b1');
     await L(
-      { t: '"Foi um grande susto. Fomos atacados de repente."', portrait: 'scared' },
-      '"Pelo que sei, não é comum avistar aquela espécie nessa região."',
+      { t: '"Que susto! Fomos atacados de repente."', portrait: 'scared' },
+      '"Pelo que sei, não é comum avistar essa espécie nessa região."',
     );
   }
   await d.travel('factory', '4', 'up');
@@ -199,13 +203,13 @@ export async function factoryStairs(): Promise<boolean> {
     const hasBatteries = !!f('batteries');
     const hasLight = hasFlashlight && hasBatteries;
     const speeches: string[] = [];
-    if (!hasFlashlight && !hasBatteries) speeches.push('"Está muito escuro lá embaixo. Melhor eu voltar em um outro momento com uma lanterna."');
-    else if (hasFlashlight && !hasBatteries) speeches.push('"Está muito escuro lá embaixo. Tenho uma lanterna, mas ela está sem pilhas. Melhor voltar quando eu encontrar algumas."');
-    else if (!hasFlashlight && hasBatteries) speeches.push('"Está muito escuro lá embaixo. Tenho pilhas, mas falta uma lanterna. Melhor voltar quando eu encontrar uma."');
+    if (!hasFlashlight && !hasBatteries) speeches.push('"Está muito escuro lá embaixo. A lanterna do meu celular não consegue iluminar muito bem."');
+    else if (hasFlashlight && !hasBatteries) speeches.push('"Está muito escuro lá embaixo. Tenho uma lanterna, mas ela está sem pilhas."');
+    else if (!hasFlashlight && hasBatteries) speeches.push('"Está muito escuro lá embaixo. Tenho pilhas... se ao menos eu tivesse uma lanterna."');
     if (!f('factory_doc')) {
       speeches.push(hasLight
-        ? '"Antes de descer, quero entender o que era esta fábrica. Deve haver algum documento num dos escritórios."'
-        : '"E antes de descer, quero entender o que era esta fábrica. Deve haver algum documento num dos escritórios."');
+        ? '"Antes de descer, quero entender o que era esta fábrica. Deve haver algum documento nos escritórios."'
+        : '"E antes de descer, quero entender o que era esta fábrica. Deve haver algum documento nos escritórios."');
     }
     if (speeches.length) { await L(...speeches); return false; }
     set('went_down');
@@ -331,19 +335,19 @@ export async function chaseScene() {
   await L('[Um rugido surge das sombras.]');
   set('eyes');
   d.refresh();
-  await L('[Olhos parecem observá-la.]', { t: '"Nada bom."', portrait: 'scared' }, '[Algo corre ferozmente na direção da Adriana!]');
+  await L('[Olhos parecem observá-la.]', { t: '"Nada bom."', portrait: 'scared' }, '[Algo corre ferozmente na direção de Adriana!]');
   // in the scare, the flashlight falls and breaks: the basement goes almost completely dark again
   d.sfx('block');
   d.flash('#000');
   set('flashlight_broken');
   d.refresh();
-  await L('[No susto, a lanterna escapa da mão de Adriana, bate no chão e se apaga.]');
+  await L('[No susto, a lanterna escapa da mão de Adriana, bate no chão e se quebra.]');
   // with the tremor, debris falls and blocks the way she came
   d.sfx('explosion');
   d.shake();
   set('chase');
   d.refresh();
-  await L('[Com o tremor, caixas, barris e canos despencam pelo subsolo!]', '"O caminho... está bloqueado! Preciso achar outra saída!"');
+  await L('[Com o tremor, caixas, barris e canos despencam pelo subsolo!]', '"O caminho... está bloqueado! Preciso achar outra saída!"', '[Adriana liga a lanterna do celular.]');
   // the chase is playable: the player runs to the stairs while red eyes blink in the dark
   set('eyes', false);
   set('chase');
@@ -415,15 +419,15 @@ async function abissalAppears() {
     { t: '"Eu..."', mon: 'abissal', portrait: 'scared' },
     { t: '"Eu não acredito..."', mon: 'abissal', portrait: 'scared' },
     { t: '"Ele..."', mon: 'abissal', portrait: 'scared' },
-    { t: '"Ele é um..."', mon: 'abissal', portrait: 'scared' },
+    { t: '"É um..."', mon: 'abissal', portrait: 'scared' },
   );
   d.tremor(false);
   const r = await d.battle({ enemies: [{ sp: 'abissal', lv: 10 }], boss: true, music: 'boss', bg: 'abyss' });
   if (r.outcome === 'win') { scoreWin(r); game.s.score += SCORE.secretEnding; await secretEnding(); return; }
-  await rescueScene(r.enemyHp, r.enemyMax);
+  await rescueScene();
 }
 
-async function rescueScene(hp: number, max: number) {
+async function rescueScene() {
   await L(
     '[Adriana perde a batalha!]',
     { t: '"Não temos como vencê-lo..."', portrait: 'despair' },
@@ -443,13 +447,13 @@ async function rescueScene(hp: number, max: number) {
   d.shake();
   await L(
     { t: '[Uma grande explosão acontece!]', mon: 'labareda' },
-    { t: '[Um novo monstro surge destruindo completamente o telhado!]', mon: 'labareda' },
+    { t: '[Um novo monstro surge, destruindo completamente o telhado!]', mon: 'labareda' },
     { t: '[E uma grande batalha começa!]', mon: 'labareda' },
   );
   d.tremor(false);
-  const labareda = makeMon('labareda', 12);
+  const labareda = makeMon('labareda', 10); // same level as Abissal (author's choice)
   const r = await d.battle({
-    enemies: [{ sp: 'abissal', lv: 10, hp: Math.max(hp, Math.ceil(max * 0.7)) }],
+    enemies: [{ sp: 'abissal', lv: 10 }], // back at full HP (author's choice)
     party: [labareda], boss: true, music: 'boss', bg: 'abyss',
   });
   if (r.outcome === 'win') { scoreWin(r); await goodEnding(); }
@@ -478,7 +482,7 @@ async function goodEnding() {
   await L(
     { t: '"Vencemos! Estamos a salvo!"', portrait: 'happy' },
     '[Ambos os monstros, após o último ataque, interrompem a batalha.]',
-    '[Cada um dos dois voa em diferentes direções, deixando a fábrica para trás.]',
+    '[Eles voam em diferentes direções, deixando a fábrica para trás.]',
     `[Adriana mais que depressa socorre ${leaderName()}.]`,
     { t: '"Você necessita de cuidados urgentes!"', portrait: 'worried' },
     '[Adriana corre para o seu carro e acelera até a cidade em busca de um centro médico.]',
@@ -491,8 +495,8 @@ async function goodEnding() {
   await L(
     '[...]',
     '[Horas mais tarde.]', // no image: the doctor scene shows a person in bed, not the monster
-    E('Você deve ir para casa. Já informamos que ele não corre mais nenhum perigo. Nós ligamos assim que ele tiver alta.'),
-    { ...A('Obrigada pela preocupação. Estou bem aqui.'), portrait: 'worried' },
+    E('Você deve ir para casa. Já informamos que ele não corre mais nenhum perigo. Nós ligaremos assim que ele tiver alta.'),
+    { ...A('Obrigada pela preocupação. Mas estou bem aqui.'), portrait: 'worried' },
     E('Tudo bem. Se precisar de algo, pode me chamar.'),
     { ...A('Obrigada.'), portrait: 'worried' },
     '[Adriana fica sozinha.]',
@@ -582,7 +586,7 @@ export async function basementDoor() {
     await chaseScene();
     return;
   }
-  await L('[Uma porta de metal reforçada. Está trancada.]');
+  await L('[Uma porta de metal reforçada.]');
 }
 
 // ---------- Diary ----------

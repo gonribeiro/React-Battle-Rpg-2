@@ -21,11 +21,13 @@ const readVolume = (k: string, fallback: number) => {
   const v = Number(localStorage.getItem(k));
   return localStorage.getItem(k) !== null && Number.isFinite(v) ? Math.max(0, Math.min(10, v)) : fallback;
 };
-let musicVolume = readVolume('rbr2.vol.musica', 2);
+let musicVolume = readVolume('rbr2.vol.musica', 4);
 let effectsVolume = readVolume('rbr2.vol2.efeitos', 2);
 // Quadratic curve: the ear perceives volume logarithmically, so level 1 must be very quiet.
 const curve = (v: number) => (v / 10) ** 2;
-const musicGain = () => curve(musicVolume) * 0.75;
+// Music (and ambience) gain at level 10. Raised from 0.75 to 1.5 (+6 dB) at the author's request: the music was too quiet.
+const MUSIC_GAIN = 1.5;
+const musicGain = () => curve(musicVolume) * MUSIC_GAIN;
 const effectsGain = () => curve(effectsVolume) * 0.45; // effects slightly below the music at the same level
 
 interface Playing { id: SongId | 'preview'; song: Song; gain: GainNode; toks: string[][]; step: number; next: number; outs: AudioNode[]; extra: AudioNode[] }
@@ -476,7 +478,7 @@ export async function renderSong(song: Song, seconds: number, withAmbience?: Amb
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   try {
     const bus = off.createGain();
-    bus.gain.value = 0.6 * curve(2) * 0.75; // same as the game at the default music volume (2)
+    bus.gain.value = 0.6 * curve(4) * MUSIC_GAIN; // same as the game at the default music volume (4)
     bus.connect(off.destination);
     schedule(makePlaying('preview', song, bus, 0.05), seconds);
     if (withAmbience) scheduleAmbience(buildAmbience(withAmbience, bus, 0), seconds);

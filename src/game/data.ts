@@ -110,7 +110,7 @@ export const SPECIES: Record<string, Species> = {
   },
   faiscal: {
     facesRight: true,
-    name: 'Faíscal', img: I('faiscal'), type: 'fire', base: { hp: 5, atk: 4, def: 2, spd: 5 }, xp: 55,
+    name: 'Faiscal', img: I('faiscal'), type: 'fire', base: { hp: 5, atk: 4, def: 2, spd: 5 }, xp: 55,
     learnset: [[1, 'scratch'], [1, 'ember'], [7, 'roar'], [11, 'bite'], [14, 'flamethrower'], [21, 'fire_blast']],
     evolution: { into: 'fornalha', level: 18 },
     desc: 'Impulsivo e veloz. Bate forte, mas aguenta pouco.',
@@ -140,7 +140,7 @@ export const SPECIES: Record<string, Species> = {
     name: 'Fornalha', img: I('faiscal'), type: 'fire', base: { hp: 7, atk: 6, def: 3, spd: 6 }, xp: 120,
     filter: 'saturate(1.7) contrast(1.2) hue-rotate(-12deg)', big: true,
     learnset: [[1, 'scratch'], [1, 'ember'], [7, 'roar'], [11, 'bite'], [14, 'flamethrower'], [18, 'fire_blast']],
-    desc: 'A forma evoluída de Faíscal.',
+    desc: 'A forma evoluída de Faiscal.',
   },
   raizao: {
     facesRight: true,

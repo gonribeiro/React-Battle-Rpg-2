@@ -27,7 +27,8 @@ export interface MapDef {
   music: SongId | (() => SongId);
   dark?: number | (() => number); // darkness (0 to 1)
   lightRadius?: () => number; // radius of the light around Adriana (default 62)
-  ownLight?: () => boolean; // enhanced look: whether Adriana carries a light right now (default: yes, on maps with lightRadius)
+  /** Enhanced look: length of the light Adriana points ahead of her (phone or flashlight), in pixels; 0 = none. */
+  beam?: () => number;
   fireflies?: number; // fireflies blinking above the darkness
   dust?: number; // dust particles in the air (only visible where there's light)
   /** Swaps a tile according to progress (e.g. a monitor that shuts off). */
@@ -58,8 +59,10 @@ export interface GameMap extends MapDef {
 const f = (k: string) => !!game.flag(k);
 /** The flashlight is lit once Adriana has it and the batteries, until it breaks in the chase. */
 /** Darkness (0–1) and light radius around Adriana in the factory: three stages. */
+/** Length of the light beam ahead of Adriana: the phone's flashlight, or the real flashlight (a bit longer). */
+export const BEAM = { phone: 30, flashlight: 60 };
 export const LIGHTING = {
-  none: { dark: 0.985, radius: 24 }, // 1. no light (or the flashlight broke in the chase): very dark, little visibility
+  none: { dark: 0.995, radius: 24 }, // 1. no light (or the flashlight broke in the chase): very dark, little visibility
   flashlight: { dark: 0.975, radius: 36 }, // 2. flashlight with batteries: a little light (ground floor or basement)
   lamps: { dark: 0.3, radius: 62 }, // 3. ground-floor lamps switched on: lit
 };
@@ -68,6 +71,7 @@ const flashlightOn = () => f('flashlight') && f('batteries') && !f('flashlight_b
 const FACTORY_LAMPS: [number, number][] = [[4.5, 3], [13.5, 3], [22.5, 3], [5, 8.5], [13.5, 8.5], [22, 8.5], [4.5, 14], [13.5, 14], [22.5, 14]];
 const FACTORY_MACHINES: [number, number][] = [[19, 1], [20, 1], [21, 1], [23, 4], [24, 4], [12, 9], [13, 9], [14, 9], [15, 9]];
 const factoryLight = () => (flashlightOn() ? LIGHTING.flashlight : LIGHTING.none);
+const handBeam = () => (flashlightOn() ? BEAM.flashlight : BEAM.phone);
 
 // Debris that falls in the basement during the chase (always leaves a long, counterintuitive route to the stairs).
 // Route: bottom corridor to the RIGHT, the whole hall to the LEFT, zigzag near the wall,
@@ -88,13 +92,12 @@ const CHASE_DEBRIS: XY[] = [
 const DEFS: Record<string, MapDef> = {
   riverbank: {
     name: 'Margem do Rio', base: '.', music: 'river', dark: 0.55, bg: 'river', fireflies: 22, ambience: 'river', hd: 'outdoor',
+    beam: () => BEAM.phone, // the phone's flashlight
     mood: {
       ambient: '8,12,38', dark: 0.6,
       lights: (t) => [
         // Seu Zé's oil lamp, warm and flickering
         { x: 2 * 16 + 8, y: 11 * 16 + 9, r: 56 * flicker(t, 1), color: '255,140,40', intensity: 1.5 },
-        // sickly green light leaking from the factory door
-        { x: 10 * 16 + 8, y: 4 * 16 + 14, r: 42 + Math.sin(t * 1.3) * 4, color: '120,235,90', intensity: 0.75 },
         // Adriana's car, parked with the headlights on: two beams up the path, and the red taillights
         ...[8 * 16 + 4, 8 * 16 + 12].map((x) => ({ x, y: 19 * 16 + 2, r: 104, color: '255,244,214', intensity: 0.95, cone: { dir: -Math.PI / 2, spread: 0.3 } })),
         ...[8 * 16 + 2, 8 * 16 + 14].map((x) => ({ x, y: 19 * 16 + 9, r: 12, color: '255,40,40', intensity: 0.6 })),
@@ -156,8 +159,6 @@ const DEFS: Record<string, MapDef> = {
         ...FACTORY_MACHINES.map(([x, y], i) => ({ x: x * 16 + 8, y: y * 16 + 11, r: 13, color: ['255,80,60', '90,255,120', '255,210,70'][i % 3], intensity: 0.45 + 0.15 * Math.sin(t * 3 + i) })),
         // the corner computer, while it's on
         ...(f('pc_off') ? [] : [{ x: 1 * 16 + 8, y: 12 * 16 + 6, r: 34, color: '90,230,160', intensity: 0.7 + 0.1 * Math.sin(t * 3) }]),
-        // moonlight coming in through the open front door
-        { x: 13 * 16 + 8, y: 17 * 16 + 4, r: 34, color: '170,190,255', intensity: 0.6 },
       ],
       grade: { color: '#4a5a32', alpha: 0.28, mode: 'soft-light' }, // stale, greenish air
       vignette: 0.45,
@@ -166,7 +167,7 @@ const DEFS: Record<string, MapDef> = {
     dynamicTile: (_x, _y, ch) => (ch === 'X' && f('pc_off') ? 'V' : ch), music: 'factory', dark: () => (f('factory_light') ? LIGHTING.lamps : factoryLight()).dark, bg: 'factory',
     // lamps off: very dark, or a little light with the flashlight (same as the basement)
     lightRadius: () => (f('factory_light') ? LIGHTING.lamps : factoryLight()).radius,
-    ownLight: () => !f('factory_light'), // with the lamps on, the room is lit and Adriana herself gives off no light
+    beam: () => (f('factory_light') ? 0 : handBeam()), // with the lamps on, the room is lit and she lowers the light
     rows: [
       'wwwwwwwwwwwwwwwwwwwwwwwwwwww',
       'wTTffffYYwddddddddwmmmfffffw',
@@ -236,6 +237,7 @@ const DEFS: Record<string, MapDef> = {
       vignette: 0.55,
     },
     lightRadius: () => factoryLight().radius,
+    beam: handBeam, // the flashlight, or the phone's light after it breaks in the chase
     rows: [
       'wwwwwwwwwwwwwwwwwwwwwwww',
       'wSfffpddddddddddddpddddw',
@@ -245,7 +247,7 @@ const DEFS: Record<string, MapDef> = {
       'wccffddddddddddddmmddddw',
       'wwwwwwwwwddddwwwwwwwwwww',
       'wffffffffddddffffffffffw',
-      'wfgggfffff5ff6ffffgggffw',
+      'wfgggfffff56ffffffgggffw',
       'wfgggffffffffffffffgggfw',
       'wffffffffffffffffffffffw',
       'wpppffffffffffffffffpppw',

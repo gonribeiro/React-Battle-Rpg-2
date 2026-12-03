@@ -77,9 +77,9 @@ describe('factory', () => {
   });
 
   it.each([
-    [[], 'lanterna'],
+    [[], 'lanterna do meu celular'],
     [['flashlight'], 'sem pilhas'],
-    [['batteries'], 'falta uma lanterna'],
+    [['batteries'], 'se ao menos eu tivesse uma lanterna'],
     [['flashlight', 'batteries'], 'documento'],
   ])('stairs stay closed with %j (Adriana explains what is missing)', async (have, hint) => {
     flags(...(have as string[]));
@@ -199,7 +199,7 @@ describe('Abissal and the endings', () => {
     ui.outcomes = ['win'];
     await S.basementStairs();
     expect(ui.battles[0]).toMatchObject({ enemies: [{ sp: 'abissal' }], boss: true, music: 'boss', bg: 'abyss' });
-    expect(ui.lines.some((l) => l.mon === 'abissal' && l.t === '"Ele é um..."')).toBe(true);
+    expect(ui.lines.some((l) => l.mon === 'abissal' && l.t === '"É um..."')).toBe(true);
   });
 
   it('secret ending: beating Abissal evolves the monster, credits, save deleted', async () => {
@@ -225,7 +225,8 @@ describe('Abissal and the endings', () => {
     expect(ui.battles[1].party?.[0].sp).toBe('labareda');
     // the hospital part has no image (the doctor scene shows a person, not the monster)
     expect(ui.lines.filter((l) => l.img?.startsWith('scene:'))).toEqual([]);
-    expect(ui.battles[1].enemies[0].hp).toBeGreaterThanOrEqual(70);
+    expect(ui.battles[1].enemies[0].hp).toBeUndefined(); // Abissal comes back at full HP
+    expect(ui.battles[1].party![0].lv).toBe(ui.battles[1].enemies[0].lv); // Labareda at Abissal's level
     expect(f('route')).toBe('good');
     expect(ui.cards.at(-1)).toEqual(['Você finalizou o jogo', 'Parabéns!']);
     expect(game.hasSave()).toBe(false);
