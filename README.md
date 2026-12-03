@@ -89,6 +89,7 @@ A single Cloudflare Worker serves the game (the static files in `dist/`) and the
 
 - **Creation, story and characters:** Tiago Ribeiro
 - **Monster and character artwork:** AI-generated
+- **Music and sound effects:** AI-generated, synthesized in the browser (original 16-bit soundtrack)
 - **Built with:** React, TypeScript and Vite
 - **Open source:** [github.com/gonribeiro/React-Battle-Rpg-2](https://github.com/gonribeiro/React-Battle-Rpg-2)
 - **Website:** [shonenbrasil.com/games](https://www.shonenbrasil.com/games/), with the author's other games

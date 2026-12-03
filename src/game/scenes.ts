@@ -117,18 +117,23 @@ const moonScene: Scene = {
 };
 
 // ---------------------------------------------------------------- Sewer pipes
-const PIPES = [{ x: 74, y: 42, rad: 17 }, { x: 116, y: 50, rad: 17 }];
+const PIPES = [{ x: 62, y: 42, rad: 17 }, { x: 124, y: 50, rad: 17 }];
 const sewerScene: Scene = {
   background(g) {
-    // dirt bank with dry brush
-    bands(g, ['#5a4320', '#664c24', '#73562a', '#6a4f26'], 0, 72);
+    // grassy bank (the same tall grass as the riverbank map), with a strip of mud at the waterline
+    bands(g, ['#22381c', '#284222', '#2e4a26', '#2a4422'], 0, 66);
     const R = rnd(9);
-    for (let i = 0; i < 260; i++) {
-      const x = Math.floor(R() * BCW);
-      const y = Math.floor(R() * 70);
-      const c = ['#8a6a2c', '#a07c34', '#4a3618', '#b08c40'][Math.floor(R() * 4)];
-      r(g, c, x, y, 1, 1 + Math.floor(R() * 3));
+    for (let i = 0; i < 520; i++) { // dark speckles between the tufts
+      r(g, ['#1a2c16', '#203418'][Math.floor(R() * 2)], Math.floor(R() * BCW), Math.floor(R() * 64), 1, 1);
     }
+    for (let i = 0; i < 150; i++) { // grass tufts: a "V" of three blades with a lighter tip
+      const x = Math.floor(R() * BCW), y = 3 + Math.floor(R() * 62);
+      const [dark, mid, light] = R() < 0.5 ? ['#2e4a24', '#3f6430', '#5a8440'] : ['#33522a', '#4a7234', '#6a9448'];
+      r(g, dark, x - 1, y, 3, 1);
+      r(g, mid, x - 2, y - 1, 1, 1); r(g, mid, x, y - 2, 1, 2); r(g, mid, x + 2, y - 1, 1, 1);
+      r(g, light, x - 2, y - 2, 1, 1); r(g, light, x, y - 3, 1, 1); r(g, light, x + 2, y - 2, 1, 1);
+    }
+    bands(g, ['#3a3020', '#2e2618'], 66, 72);
     // pipe bodies (they run to the right)
     for (const c of PIPES) {
       r(g, '#8b9299', c.x, c.y - c.rad, BCW - c.x, c.rad * 2);

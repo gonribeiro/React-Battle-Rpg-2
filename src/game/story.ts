@@ -128,10 +128,9 @@ export async function ze() {
       Z('Leva isso aqui. Minha neta trabalha numa farmácia, sempre me enche disso.'),
     );
     await d.give('heal', 1, 'Cura');
-    await L(Z('A entrada da fábrica é do outro lado. Contorna o rio pela direita.'));
     return;
   }
-  await L(Z('Contorna o rio pela direita, moça. E cuidado no mato alto.'));
+  await L(Z('Cuidado no mato alto, moça.'));
 }
 
 export async function riverbankSign() {

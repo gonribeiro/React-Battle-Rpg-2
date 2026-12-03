@@ -102,7 +102,7 @@ const DEFS: Record<string, MapDef> = {
         ...[8 * 16 + 4, 8 * 16 + 12].map((x) => ({ x, y: 19 * 16 + 2, r: 104, color: '255,244,214', intensity: 0.95, cone: { dir: -Math.PI / 2, spread: 0.3 } })),
         ...[8 * 16 + 2, 8 * 16 + 14].map((x) => ({ x, y: 19 * 16 + 9, r: 12, color: '255,40,40', intensity: 0.6 })),
         // faint green glow where the sewage pours into the river
-        { x: 19 * 16 + 16, y: 8 * 16 + 4, r: 34 + Math.sin(t * 1.7) * 3, color: '120,230,70', intensity: 0.7 },
+        { x: 21 * 16, y: 8 * 16 + 4, r: 34 + Math.sin(t * 1.7) * 3, color: '120,230,70', intensity: 0.7 },
         // the fireflies light up the grass around them
         ...Array.from({ length: 22 }, (_, i) => fireflyAt(i, MAPS.riverbank.w * 16, MAPS.riverbank.h * 16, t))
           .filter((ff) => ff.glow > 0.1)
@@ -119,9 +119,9 @@ const DEFS: Record<string, MapDef> = {
       '##WWWWWWWWWWWWWWWWWWWW#,,,,,,#',
       '##WWWWWWWWDWWWWWWWWWWW.,,,..,#',
       '##ff......1...cc...b......,,,#',
-      '#,,,......=====....p.....,,,,#',
-      '#,,,,..===.....=...p......,,.#',
-      '~~~~~~~~~~~~~~~~~~~gg~~~~.=..#',
+      '#,,,......=====....p.p...,,,,#',
+      '#,,,,..===.....=...p.p....,,.#',
+      '~~~~~~~~~~~~~~~~~~~gggg~~.=..#',
       '~~~~~~~~~~~~~~~~~~~~~~~~~.=..#',
       '~~~~~~~~~~~~~~~~~~~~~~~~~.=,,#',
       '#..2,,,,,,......,,,,,.....=,,#',
